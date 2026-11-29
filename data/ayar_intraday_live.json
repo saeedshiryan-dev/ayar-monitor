@@ -1,72 +1,60 @@
 {
   "symbol": "عیار",
-  "source": "https://cdn.tsetmc.com/api/Trade/GetTrade/34144395039913458",
+  "source": "http://cdn.tsetmc.com/api/Trade/GetTrade/34144395039913458",
   "date": "20261129",
   "timezone": "Asia/Tehran",
-  "retrieved_at": "2026-11-29T13:44:39.503868+03:30",
+  "retrieved_at": "2026-11-29T14:31:41.329293+03:30",
   "status": "incomplete",
-  "trade_count": 51800,
+  "trade_count": 61069,
   "candles_1h": [],
   "candles_4h": [],
   "note_fa": "کندل‌های موقت از endpoint معاملات زنده TSETMC؛ آمار نهایی روز نیست.",
   "endpoint_errors": [
     {
-      "url": "http://cdn.tsetmc.com/api/Trade/GetTrade/34144395039913458",
-      "error": "HTTPConnectionPool(host='185.95.152.38', port=8080): Max retries exceeded with url: http://cdn.tsetmc.com/api/Trade/GetTrade/34144395039913458 (Caused by ProxyError('Unable to conn"
-    },
-    {
-      "url": "http://cdn.tsetmc.com/api/Trade/GetTrade/34144395039913458",
-      "error": "HTTPConnectionPool(host='185.95.152.38', port=8080): Max retries exceeded with url: http://cdn.tsetmc.com/api/Trade/GetTrade/34144395039913458 (Caused by ProxyError('Unable to conn"
-    },
-    {
       "url": "http://cdn10.tsetmc.com/api/Trade/GetTrade/34144395039913458",
-      "error": "HTTPConnectionPool(host='185.95.152.38', port=8080): Max retries exceeded with url: http://cdn10.tsetmc.com/api/Trade/GetTrade/34144395039913458 (Caused by ProxyError('Unable to co"
+      "error": "HTTPConnectionPool(host='cdn10.tsetmc.com', port=80): Max retries exceeded with url: /api/Trade/GetTrade/34144395039913458 (Caused by NameResolutionError(\"HTTPConnection(host='cdn1"
     },
     {
       "url": "https://cdn10.tsetmc.com/api/Trade/GetTrade/34144395039913458",
-      "error": "HTTPSConnectionPool(host='cdn10.tsetmc.com', port=443): Max retries exceeded with url: /api/Trade/GetTrade/34144395039913458 (Caused by ProxyError('Unable to connect to proxy', Con"
-    },
-    {
-      "url": "http://cdn.tsetmc.com/api/Trade/GetTradeHistory/34144395039913458/20261129/false",
-      "error": "HTTPConnectionPool(host='185.95.152.38', port=8080): Max retries exceeded with url: http://cdn.tsetmc.com/api/Trade/GetTradeHistory/34144395039913458/20261129/false (Caused by Prox"
+      "error": "HTTPSConnectionPool(host='cdn10.tsetmc.com', port=443): Max retries exceeded with url: /api/Trade/GetTrade/34144395039913458 (Caused by NameResolutionError(\"HTTPSConnection(host='c"
     },
     {
       "url": "http://cdn10.tsetmc.com/api/Trade/GetTradeHistory/34144395039913458/20261129/false",
-      "error": "HTTPConnectionPool(host='185.95.152.38', port=8080): Max retries exceeded with url: http://cdn10.tsetmc.com/api/Trade/GetTradeHistory/34144395039913458/20261129/false (Caused by Pr"
+      "error": "HTTPConnectionPool(host='cdn10.tsetmc.com', port=80): Max retries exceeded with url: /api/Trade/GetTradeHistory/34144395039913458/20261129/false (Caused by NameResolutionError(\"HTT"
     },
     {
       "url": "http://cdn10.tsetmc.com/api/Trade/GetTradeHistory/34144395039913458/20261129/true",
-      "error": "401 Client Error: Unauthorized for url: http://cdn10.tsetmc.com/api/Trade/GetTradeHistory/34144395039913458/20261129/true"
+      "error": "HTTPConnectionPool(host='cdn10.tsetmc.com', port=80): Max retries exceeded with url: /api/Trade/GetTradeHistory/34144395039913458/20261129/true (Caused by NameResolutionError(\"HTTP"
     },
     {
       "url": "https://cdn10.tsetmc.com/api/Trade/GetTradeHistory/34144395039913458/20261129/false",
-      "error": "HTTPSConnectionPool(host='cdn10.tsetmc.com', port=443): Max retries exceeded with url: /api/Trade/GetTradeHistory/34144395039913458/20261129/false (Caused by ProxyError('Unable to "
+      "error": "HTTPSConnectionPool(host='cdn10.tsetmc.com', port=443): Max retries exceeded with url: /api/Trade/GetTradeHistory/34144395039913458/20261129/false (Caused by NameResolutionError(\"H"
     },
     {
       "url": "https://cdn10.tsetmc.com/api/Trade/GetTradeHistory/34144395039913458/20261129/true",
-      "error": "HTTPSConnectionPool(host='cdn10.tsetmc.com', port=443): Max retries exceeded with url: /api/Trade/GetTradeHistory/34144395039913458/20261129/true (Caused by ProxyError('Unable to c"
+      "error": "HTTPSConnectionPool(host='cdn10.tsetmc.com', port=443): Max retries exceeded with url: /api/Trade/GetTradeHistory/34144395039913458/20261129/true (Caused by NameResolutionError(\"HT"
     }
   ],
-  "source_url": "https://cdn.tsetmc.com/api/Trade/GetTrade/34144395039913458",
-  "quote_trade_count": 52300,
-  "quote_total_volume": 51052380,
-  "quote_retrieved_at": "2026-11-29T13:45:22.788465+03:30",
+  "source_url": "http://cdn.tsetmc.com/api/Trade/GetTrade/34144395039913458",
+  "quote_trade_count": 61109,
+  "quote_total_volume": 59851575,
+  "quote_retrieved_at": "2026-11-29T14:32:03.115828+03:30",
   "quote_match_basis": "post_trade_download",
   "quote_pre_trade": {
-    "count": 52211,
-    "volume": 50996848,
-    "retrieved_at": "2026-11-29T13:44:56.213725+03:30",
+    "count": 61073,
+    "volume": 59835860,
+    "retrieved_at": "2026-11-29T14:31:42.272516+03:30",
     "basis": "pre_trade_download"
   },
   "quote_post_trade": {
-    "count": 52300,
-    "volume": 51052380,
-    "retrieved_at": "2026-11-29T13:45:22.788465+03:30",
+    "count": 61109,
+    "volume": 59851575,
+    "retrieved_at": "2026-11-29T14:32:03.115828+03:30",
     "basis": "post_trade_download"
   },
   "quote_age_seconds": 0.0,
-  "observed_trade_count_delta": 500,
-  "observed_volume_delta": 241949,
+  "observed_trade_count_delta": 40,
+  "observed_volume_delta": 19333,
   "count_reconciled": false,
   "volume_reconciled": false,
   "count_reconciliation_status": "mismatch",
