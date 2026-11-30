@@ -3,14 +3,14 @@
   "source": "TSETMC real trades; incremental merge with validated baseline",
   "timezone": "Asia/Tehran",
   "history_first_date": "20180609",
-  "history_last_date": "20261129",
-  "expected_trading_days": 1985,
-  "validated_days": 1946,
+  "history_last_date": "20261130",
+  "expected_trading_days": 1986,
+  "validated_days": 1947,
   "failed_days": 39,
-  "one_hour_candles": 6839,
-  "four_hour_candles": 2391,
-  "total_transactions": 39407231,
-  "total_volume": 53402863188,
+  "one_hour_candles": 6845,
+  "four_hour_candles": 2393,
+  "total_transactions": 39505767,
+  "total_volume": 53472291235,
   "daily_validation": [
     {
       "date": "20180609",
@@ -31155,6 +31155,23 @@
       },
       "passed": true,
       "warnings": []
+    },
+    {
+      "date": "20261130",
+      "source_url": "https://cdn.tsetmc.com/api/Trade/GetTradeHistory/34144395039913458/20261130/false",
+      "raw_rows": 98613,
+      "active_unique_trades": 98536,
+      "volume": 69428047,
+      "checks": {
+        "trade_count": true,
+        "volume": true,
+        "low": true,
+        "high": true,
+        "open": true,
+        "last": true
+      },
+      "passed": true,
+      "warnings": []
     }
   ],
   "failures": [
@@ -31354,16 +31371,16 @@
       "repair_error": "No usable active trades from either TSETMC host/flag; attempts=[{\"url\": \"https://cdn.tsetmc.com/api/Trade/GetTradeHistory/34144395039913458/20261104/false\", \"error\": \"HTTPSConnectionPool(host='cdn.tsetmc.com', port=443): Max retries exceeded with url: /api/Trade/GetTradeHistory/34144395039913458/20261104/false (Caused by ReadTimeoutError(\\\"HTTPSConnectionPool(host='cdn.tsetmc.com', port=443): Read timed out. (read timeout=15)\\\"))\"}, {\"url\": \"https://cdn10.tsetmc.com/api/Trade/GetTradeHistory/34144395039913458/20261104/false\", \"error\": \"HTTPSConnectionPool(host='cdn10.tsetmc.com', port=443): Max retries exceeded with url: /api/Trade/GetTradeHistory/34144395039913458/20261104/false (Caused by NameResolutionError(\\\"HTTPSConnection(host='cdn10.tsetmc.com', port=443): Failed to resolve 'cdn10.tsetmc.com' ([Errno -2] Name or service not known)\\\"))\"}]"
     }
   ],
-  "baseline_validated_days": 1945,
+  "baseline_validated_days": 1946,
   "newly_processed_days": 1,
-  "elapsed_seconds": 13.5,
+  "elapsed_seconds": 13.3,
   "candle_validation": {
     "passed": true,
     "status": "passed_with_coverage_gaps",
     "method": "OHLC invariants + daily TSETMC reconciliation + exact H1-to-H4 aggregation",
-    "days_checked": 1946,
-    "h1_rows_checked": 6839,
-    "h4_rows_checked": 2391,
+    "days_checked": 1947,
+    "h1_rows_checked": 6845,
+    "h4_rows_checked": 2393,
     "h4_orphan_rows_quarantined_this_run": 0,
     "h4_quarantined_rows_total": 2,
     "coverage_complete": false,
@@ -31379,9 +31396,9 @@
     ]
   },
   "timeframe_coverage": {
-    "expected_trading_days": 1985,
+    "expected_trading_days": 1986,
     "1h": {
-      "validated_days": 1946,
+      "validated_days": 1947,
       "missing_days": 39,
       "missing_date_list": [
         "20200324",
@@ -31424,11 +31441,11 @@
         "20261024",
         "20261104"
       ],
-      "candles": 6839,
+      "candles": 6845,
       "closing_auction_candles": 87
     },
     "4h": {
-      "validated_days": 1946,
+      "validated_days": 1947,
       "missing_days": 39,
       "missing_date_list": [
         "20200324",
@@ -31471,8 +31488,8 @@
         "20261024",
         "20261104"
       ],
-      "candles": 2391,
-      "partial_session_remainder_candles": 325
+      "candles": 2393,
+      "partial_session_remainder_candles": 326
     }
   },
   "checkpoint": true

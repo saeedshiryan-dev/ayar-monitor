@@ -2,17 +2,17 @@
   "symbol": "عیار",
   "insCode": "34144395039913458",
   "source": "TSETMC",
-  "retrieved_at": "2026-11-29T19:42:36.557572+03:30",
+  "retrieved_at": "2026-11-30T19:58:57.986269+03:30",
   "timezone": "Asia/Tehran",
   "validated": true,
-  "record_count": 2041,
-  "valid_record_count": 1985,
+  "record_count": 2042,
+  "valid_record_count": 1986,
   "no_trade_day_count": 48,
   "excluded_record_count": 8,
   "first_date": "20180602",
-  "last_date": "20261129",
+  "last_date": "20261130",
   "first_valid_date": "20180609",
-  "last_valid_date": "20261129",
+  "last_valid_date": "20261130",
   "history": [
     {
       "date": "20180602",
@@ -20423,6 +20423,16 @@
       "last": 714900,
       "volume": 86194691,
       "trade_count": 104278
+    },
+    {
+      "date": "20261130",
+      "open": 701605,
+      "high": 704000,
+      "low": 696121,
+      "close": 699023,
+      "last": 696140,
+      "volume": 69428047,
+      "trade_count": 98536
     }
   ],
   "valid_history": [
@@ -40275,6 +40285,16 @@
       "last": 714900,
       "volume": 86194691,
       "trade_count": 104278
+    },
+    {
+      "date": "20261130",
+      "open": 701605,
+      "high": 704000,
+      "low": 696121,
+      "close": 699023,
+      "last": 696140,
+      "volume": 69428047,
+      "trade_count": 98536
     }
   ],
   "data_quality": {
