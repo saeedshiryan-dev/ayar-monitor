@@ -3,19 +3,19 @@
   "insCode": "34144395039913458",
   "source": "TSETMC",
   "source_api": "cdn.tsetmc.com/api",
-  "retrieved_at": "2026-11-30T05:37:50.982688+03:30",
+  "retrieved_at": "2026-11-30T06:34:02.537155+03:30",
   "timezone": "Asia/Tehran",
   "market": {
     "status": "before_market",
     "label_fa": "قبل از پیش‌گشایش",
     "timezone": "Asia/Tehran",
-    "checked_at": "2026-11-30T05:37:50.982688+03:30",
+    "checked_at": "2026-11-30T06:34:02.537155+03:30",
     "scheduled_pre_open": "11:45",
     "scheduled_open": "12:00",
     "scheduled_close": "18:00",
     "calendar_note": "تعطیلات رسمی/استثنایی فقط در صورت ثبت تاریخ در data/market_holidays.json شناسایی می‌شوند."
   },
-  "session_date": "20261129",
+  "session_date": "20261130",
   "today_has_trade": false,
   "live_price": null,
   "live_price_unit": "ریال",
@@ -24,84 +24,84 @@
   "last_trade_time": null,
   "last_trade_volume": null,
   "official_daily_last_price": 714900,
-  "tsetmc_quote_date": "20261129",
-  "tsetmc_quote_trade_count": 104278,
-  "tsetmc_quote_total_volume": 86194691,
+  "tsetmc_quote_date": "20261130",
+  "tsetmc_quote_trade_count": 0,
+  "tsetmc_quote_total_volume": 0,
   "trade_endpoint_rows": 0,
   "trade_endpoint_error": "دریافت ریزمعاملات به مرحله مستقل کندل‌سازی واگذار شد",
   "orderbook": {
     "status": "ok",
     "source": "TSETMC BestLimits",
-    "retrieved_at": "2026-11-30T05:37:50.982688+03:30",
+    "retrieved_at": "2026-11-30T06:34:02.537155+03:30",
     "unit": "ریال",
     "buy": [
       {
         "level": 1,
-        "price": 714890,
-        "volume": 11307,
-        "orders": 8
+        "price": 711003,
+        "volume": 400,
+        "orders": 1
       },
       {
         "level": 2,
-        "price": 714888,
-        "volume": 10,
-        "orders": 3
+        "price": 711000,
+        "volume": 55595,
+        "orders": 1
       },
       {
         "level": 3,
-        "price": 714883,
-        "volume": 209,
-        "orders": 2
+        "price": 710710,
+        "volume": 230,
+        "orders": 1
       },
       {
         "level": 4,
-        "price": 714880,
-        "volume": 83,
-        "orders": 2
+        "price": 710609,
+        "volume": 211,
+        "orders": 1
       },
       {
         "level": 5,
-        "price": 714853,
-        "volume": 15,
-        "orders": 3
+        "price": 710500,
+        "volume": 2050,
+        "orders": 1
       }
     ],
     "sell": [
       {
         "level": 1,
-        "price": 714900,
-        "volume": 8256,
-        "orders": 1
+        "price": 716000,
+        "volume": 34,
+        "orders": 2
       },
       {
         "level": 2,
-        "price": 714956,
-        "volume": 20748,
-        "orders": 2
+        "price": 716200,
+        "volume": 7,
+        "orders": 1
       },
       {
         "level": 3,
-        "price": 715000,
-        "volume": 2377,
-        "orders": 4
+        "price": 716500,
+        "volume": 30,
+        "orders": 1
       },
       {
         "level": 4,
-        "price": 715032,
-        "volume": 3013,
-        "orders": 2
+        "price": 716766,
+        "volume": 9,
+        "orders": 1
       },
       {
         "level": 5,
-        "price": 715035,
-        "volume": 10048,
-        "orders": 2
+        "price": 716890,
+        "volume": 200,
+        "orders": 1
       }
     ],
-    "buy_total_volume": 11624,
-    "sell_total_volume": 44442,
-    "buy_total_orders": 18,
-    "sell_total_orders": 11,
+    "buy_total_volume": 58486,
+    "sell_total_volume": 280,
+    "buy_total_orders": 5,
+    "sell_total_orders": 6,
     "note_fa": "۵ سطح برتر دفتر سفارش از TSETMC دریافت شد؛ قیمت‌ها ریال هستند.",
     "error": null
   },
@@ -113,7 +113,7 @@
     "subscription": 715582,
     "published_date": "20261129",
     "published_time": "17:58:56",
-    "retrieved_at": "2026-11-30T05:37:50.982688+03:30",
+    "retrieved_at": "2026-11-30T06:34:02.537155+03:30",
     "market_price_basis": "last_official_price",
     "premium_discount_percent": 0.3591,
     "cross_check_status": "quote_nav_unavailable",
