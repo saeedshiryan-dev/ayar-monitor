@@ -70,7 +70,6 @@ struct SPositionState
    double tp1;
    double tp2;
    double tp3;
-   double entrySpread;
    int stage;                    // 0=before TP1, 1=TP1 done, 2=TP2 done
 };
 
@@ -920,7 +919,6 @@ bool BuildRouteSignal(const int route, const ENUM_TIMEFRAMES trendTF,
 
    double lots=NormalizeVolume(InpLots);
    if(lots<=0.0) return false;
-   double spreadAtEntry=SymbolInfoDouble(_Symbol,SYMBOL_ASK)-SymbolInfoDouble(_Symbol,SYMBOL_BID);
 
    g_trade.SetExpertMagicNumber(InpMagic);
    g_trade.SetDeviationInPoints(InpDeviationPoints);
@@ -958,7 +956,6 @@ bool BuildRouteSignal(const int route, const ENUM_TIMEFRAMES trendTF,
       state.tp1=tp1;
       state.tp2=tp2;
       state.tp3=tp3;
-      state.entrySpread=spreadAtEntry;
       state.stage=0;
       int n=ArraySize(g_positions);
       ArrayResize(g_positions,n+1);
@@ -1016,7 +1013,7 @@ void ManagePositions()
       {
          if(ClosePartialByTicket(st.ticket,st.initialVolume*0.50))
          {
-            double be=open+st.entrySpread;
+            // POSITION_PRICE_OPEN is the actual deal fill (Ask for buy), so the spread is already embedded.\n            double be=open;
             g_trade.PositionModify(st.ticket,be,currentTP);
             g_positions[i].stage=1;
          }
@@ -1025,7 +1022,7 @@ void ManagePositions()
       {
          if(ClosePartialByTicket(st.ticket,st.initialVolume*0.50))
          {
-            double be=open-st.entrySpread;
+            // POSITION_PRICE_OPEN is the actual deal fill (Bid for sell), so the spread is already embedded.\n            double be=open;
             g_trade.PositionModify(st.ticket,be,currentTP);
             g_positions[i].stage=1;
          }
