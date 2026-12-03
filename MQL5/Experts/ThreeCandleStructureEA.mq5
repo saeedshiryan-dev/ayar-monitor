@@ -218,7 +218,7 @@ bool BuildAnnualAnchor()
 {
    MqlRates d1[];
    datetime annualStart = TimeCurrent() - 365 * 86400;
-   datetime historyStart = TimeCurrent() - 730 * 86400;
+   datetime historyStart = D'1970.01.01 00:00';
    if(!LoadRates(PERIOD_D1, historyStart, d1)) return false;
    ExcludeFormingBar(PERIOD_D1,d1);
 
@@ -267,7 +267,7 @@ bool BuildStructure(const ENUM_TIMEFRAMES tf, SStructure &s, MqlRates &bars[])
 {
    s.ready=false;
    if(!g_anchor.ready) return false;
-   if(!LoadRates(tf,g_anchor.lowTime,bars)) return false;
+   if(!LoadRates(tf,g_anchor.highTime,bars)) return false;
    ExcludeFormingBar(tf,bars);
    int n=ArraySize(bars);
    if(n<10) return false;
@@ -486,7 +486,7 @@ bool HasStructureBreakSince(const ENUM_TIMEFRAMES tf, const int direction,
 {
    confirm.valid=false;
    MqlRates bars[];
-   if(!LoadRates(tf,g_anchor.lowTime,bars)) return false;
+   if(!LoadRates(tf,g_anchor.highTime,bars)) return false;
    ExcludeFormingBar(tf,bars);
    if(ArraySize(bars)<10) return false;
 
