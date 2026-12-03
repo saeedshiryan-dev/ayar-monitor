@@ -659,11 +659,15 @@ bool TouchesOB(const MqlRates &bar, const SOrderBlock &ob)
    return (bar.high>=ob.low && bar.low<=ob.high);
 }
 
-datetime LatestOBTouch(const SOrderBlock &ob)
+datetime LatestOBTouch(const SOrderBlock &ob, const ENUM_TIMEFRAMES reactionTF)
 {
+   // Detect the touch on the route's lower/reaction timeframe, not by the
+   // open time of a D1/H1 candle. This prevents a lower-TF confirmation
+   // that happened earlier inside the same higher-TF candle being counted.
    MqlRates bars[];
-   if(!LoadRates(ob.timeframe,ob.breakoutTime,bars)) return 0;
-   ExcludeFormingBar(ob.timeframe,bars);
+   if(!LoadRates(reactionTF,ob.breakoutTime,bars)) return 0;
+   ExcludeFormingBar(reactionTF,bars);
+
    datetime latest=0;
    for(int i=1;i<ArraySize(bars);i++)
    {
@@ -676,7 +680,7 @@ datetime LatestOBTouch(const SOrderBlock &ob)
                              :SymbolInfoDouble(_Symbol,SYMBOL_ASK));
    if(px>=ob.low && px<=ob.high)
    {
-      datetime currentBar=iTime(_Symbol,ob.timeframe,0);
+      datetime currentBar=iTime(_Symbol,reactionTF,0);
       if(currentBar>latest) latest=currentBar;
    }
    return latest;
@@ -848,7 +852,7 @@ bool BuildRouteSignal(const int route, const ENUM_TIMEFRAMES trendTF,
    SOrderBlock outerOB;
    if(!FindNearestValidOB(outerOBTF,dir,px,outerOB)) return false;
 
-   datetime outerTouch=LatestOBTouch(outerOB);
+   datetime outerTouch=LatestOBTouch(outerOB,confirmTF);
    if(outerTouch==0) return false;
 
    SConfirm confirmation;
