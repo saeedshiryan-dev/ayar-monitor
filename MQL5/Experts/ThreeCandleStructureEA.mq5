@@ -19,6 +19,7 @@ input bool   InpEnableDailyPath = true;      // D1 -> H4 -> H1
 input bool   InpEnableH4Path = true;         // H4 -> H1 -> M15
 input bool   InpEnableH1Path = true;         // H1 -> M15 -> M5
 input bool   InpRequireHedgingForConcurrentTrades = true;
+input bool   InpStrictPartialVolumeSplits = false;
 input bool   InpLogEvents = true;
 
 CTrade g_trade;
