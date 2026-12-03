@@ -260,65 +260,134 @@ bool BuildAnnualAnchor()
 
 bool BuildStructure(const ENUM_TIMEFRAMES tf, SStructure &s, MqlRates &bars[])
 {
-   s.ready = false;
+   s.ready=false;
    if(!g_anchor.ready) return false;
-   if(!LoadRates(tf, g_anchor.lowTime, bars)) return false;
+   if(!LoadRates(tf,g_anchor.lowTime,bars)) return false;
    ExcludeFormingBar(tf,bars);
-   if(ArraySize(bars)<10) return false;
+   int n=ArraySize(bars);
+   if(n<10) return false;
 
-   s.swingHigh = g_anchor.high;
-   s.swingHighTime = g_anchor.highTime;
-   s.swingLow = g_anchor.low;
-   s.swingLowTime = g_anchor.lowTime;
+   double highAt[],lowAt[];
+   datetime highTimeAt[],highKnownAt[],lowTimeAt[],lowKnownAt[];
+   BuildPivotTrack(bars,highAt,highTimeAt,highKnownAt,lowAt,lowTimeAt,lowKnownAt);
 
-   double p=0.0;
-   datetime pt=0;
-   int ci=-1;
+   // Initial state is explicitly supplied by the user:
+   // one-year high + the preceding confirmed three-candle low.
+   int direction=1;
+   bool structureConfirmed=true;
+   double protectedLevel=g_anchor.low;
+   double swingHigh=g_anchor.high;
+   double swingLow=g_anchor.low;
+   datetime swingHighTime=g_anchor.highTime;
+   datetime swingLowTime=g_anchor.lowTime;
 
-   if(FindLastConfirmedHigh(bars, ArraySize(bars)-1, p, pt, ci) && pt > s.swingHighTime)
+   double correctionExtreme=1.0e100;
+   bool trackingCorrection=true;     // correction after the annual high
+   datetime seenHighKnown=g_anchor.highTime;
+   datetime seenLowKnown=g_anchor.lowTime;
+
+   for(int i=0;i<n;i++)
    {
-      s.swingHigh = p;
-      s.swingHighTime = pt;
-   }
-   if(FindLastConfirmedLow(bars, ArraySize(bars)-1, p, pt, ci) && pt > s.swingLowTime)
-   {
-      s.swingLow = p;
-      s.swingLowTime = pt;
+      if(bars[i].time<=g_anchor.highTime) continue;
+
+      // Update confirmed swing references only when their third valid
+      // wick-break candle has closed.
+      if(highKnownAt[i]>seenHighKnown)
+      {
+         swingHigh=highAt[i];
+         swingHighTime=highTimeAt[i];
+         seenHighKnown=highKnownAt[i];
+         if(direction==1)
+         {
+            structureConfirmed=true;
+            correctionExtreme=1.0e100;
+            int start=IndexAtOrAfter(bars,swingHighTime);
+            for(int k=MathMax(0,start);k<=i;k++)
+               correctionExtreme=MathMin(correctionExtreme,bars[k].low);
+            trackingCorrection=true;
+         }
+      }
+
+      if(lowKnownAt[i]>seenLowKnown)
+      {
+         swingLow=lowAt[i];
+         swingLowTime=lowTimeAt[i];
+         seenLowKnown=lowKnownAt[i];
+         if(direction==-1)
+         {
+            structureConfirmed=true;
+            correctionExtreme=-1.0e100;
+            int start=IndexAtOrAfter(bars,swingLowTime);
+            for(int k=MathMax(0,start);k<=i;k++)
+               correctionExtreme=MathMax(correctionExtreme,bars[k].high);
+            trackingCorrection=true;
+         }
+      }
+
+      if(direction==1)
+      {
+         if(trackingCorrection)
+            correctionExtreme=MathMin(correctionExtreme,bars[i].low);
+
+         // The lowest point of the correction becomes protected only after
+         // a candle closes above the previously confirmed swing high.
+         if(trackingCorrection && bars[i].close>swingHigh)
+         {
+            protectedLevel=correctionExtreme;
+            trackingCorrection=false;
+         }
+
+         if(bars[i].low<protectedLevel)
+         {
+            if(structureConfirmed && bars[i].close<protectedLevel)
+            {
+               direction=-1;
+               protectedLevel=swingHigh;
+               structureConfirmed=false;
+               correctionExtreme=bars[i].high;
+               trackingCorrection=true;
+            }
+            else
+               protectedLevel=bars[i].low;
+         }
+      }
+      else
+      {
+         if(trackingCorrection)
+            correctionExtreme=MathMax(correctionExtreme,bars[i].high);
+
+         // Symmetric rule: the highest correction point becomes protected
+         // only after a candle closes below the previously confirmed swing low.
+         if(trackingCorrection && bars[i].close<swingLow)
+         {
+            protectedLevel=correctionExtreme;
+            trackingCorrection=false;
+         }
+
+         if(bars[i].high>protectedLevel)
+         {
+            if(structureConfirmed && bars[i].close>protectedLevel)
+            {
+               direction=1;
+               protectedLevel=swingLow;
+               structureConfirmed=false;
+               correctionExtreme=bars[i].low;
+               trackingCorrection=true;
+            }
+            else
+               protectedLevel=bars[i].high;
+         }
+      }
    }
 
-   if(s.swingHighTime > s.swingLowTime)
-   {
-      s.direction = 1;
-      s.protectedLevel = s.swingLow;
-   }
-   else
-   {
-      s.direction = -1;
-      s.protectedLevel = s.swingHigh;
-   }
-
-   int last = ArraySize(bars)-1;
-   double lastClose = bars[last].close;
-   if(s.direction == 1 && lastClose < s.protectedLevel)
-   {
-      s.direction = -1;
-      s.protectedLevel = s.swingHigh;
-   }
-   else if(s.direction == -1 && lastClose > s.protectedLevel)
-   {
-      s.direction = 1;
-      s.protectedLevel = s.swingLow;
-   }
-   else
-   {
-      // A wick-only breach moves the protected level to that candle's extreme.
-      if(s.direction == 1 && bars[last].low < s.protectedLevel)
-         s.protectedLevel = bars[last].low;
-      if(s.direction == -1 && bars[last].high > s.protectedLevel)
-         s.protectedLevel = bars[last].high;
-   }
-
-   s.ready = true;
+   // Retain the latest confirmed pivot prices for OB and target calculations.
+   s.direction=direction;
+   s.protectedLevel=protectedLevel;
+   s.swingHigh=swingHigh;
+   s.swingHighTime=swingHighTime;
+   s.swingLow=swingLow;
+   s.swingLowTime=swingLowTime;
+   s.ready=true;
    return true;
 }
 
