@@ -19,7 +19,7 @@ input bool   InpEnableDailyPath = true;      // D1 -> H4 -> H1
 input bool   InpEnableH4Path = true;         // H4 -> H1 -> M15
 input bool   InpEnableH1Path = true;         // H1 -> M15 -> M5
 input bool   InpRequireHedgingForConcurrentTrades = true;
-input bool   InpStrictPartialVolumeSplits = false;
+input bool   InpStrictPartialVolumeSplits = true;
 input bool   InpLogEvents = true;
 
 CTrade g_trade;
@@ -71,7 +71,10 @@ struct SPositionState
    double tp1;
    double tp2;
    double tp3;
-   int stage;                    // 0=before TP1, 1=TP1 done, 2=TP2 done
+   bool tp1PartialClosed;
+   bool tp1StopMoved;
+   bool tp2PartialClosed;
+   bool tp2StopMoved;
 };
 
 SAnchor g_anchor;
@@ -105,20 +108,48 @@ bool InsideBar(const MqlRates &bars[], const int i)
 
 bool LoadRates(const ENUM_TIMEFRAMES tf, const datetime fromTime, MqlRates &bars[])
 {
+   int capacity=InpHistoryBars;
+   if(capacity<10) capacity=10;
+
    MqlRates tmp[];
-   ArrayResize(tmp, InpHistoryBars);
-   ArraySetAsSeries(tmp, false);
-   datetime toTime = TimeCurrent();
-   int copied = CopyRates(_Symbol, tf, fromTime, toTime, tmp);
-   if(copied < 10)
+   ArrayResize(tmp,capacity);
+   ArraySetAsSeries(tmp,false);
+   datetime toTime=TimeCurrent();
+   if(fromTime<=0 || toTime<=fromTime)
    {
-      Log("Insufficient history for " + EnumToString(tf) +
-          ". CopyRates returned " + IntegerToString(copied));
+      Log("Invalid history range for "+EnumToString(tf));
       return false;
    }
-   ArrayResize(bars, copied);
-   ArraySetAsSeries(bars, false);
-   for(int i=0; i<copied; i++) bars[i] = tmp[i];
+
+   int copied=0;
+   long synchronized=0;
+   int lastError=0;
+   for(int attempt=0;attempt<20;attempt++)
+   {
+      ResetLastError();
+      copied=CopyRates(_Symbol,tf,fromTime,toTime,tmp);
+      lastError=GetLastError();
+      synchronized=0;
+      SeriesInfoInteger(_Symbol,tf,SERIES_SYNCHRONIZED,synchronized);
+
+      if(copied>=10 && synchronized!=0)
+         break;
+
+      if(attempt<19) Sleep(100);
+   }
+
+   if(copied<10 || synchronized==0)
+   {
+      Log("History not ready for "+EnumToString(tf)+
+          ". CopyRates="+IntegerToString(copied)+
+          " synchronized="+IntegerToString((int)synchronized)+
+          " error="+IntegerToString(lastError));
+      return false;
+   }
+
+   ArrayResize(bars,copied);
+   ArraySetAsSeries(bars,false);
+   for(int i=0;i<copied;i++) bars[i]=tmp[i];
    return true;
 }
 
@@ -219,8 +250,13 @@ bool BuildAnnualAnchor()
    MqlRates d1[];
    datetime annualStart = TimeCurrent() - 365 * 86400;
    datetime historyStart = D'1970.01.01 00:00';
-   if(!LoadRates(PERIOD_D1, historyStart, d1)) return false;
+   if(!LoadRates(PERIOD_D1,historyStart,d1)) return false;
    ExcludeFormingBar(PERIOD_D1,d1);
+   if(ArraySize(d1)<10 || d1[0].time>annualStart+14*86400)
+   {
+      Log("Annual anchor rejected: available D1 history does not cover the trailing 365-day window.");
+      return false;
+   }
 
    int highIndex = -1;
    double annualHigh = -DBL_MAX;
@@ -667,15 +703,15 @@ bool TouchesOB(const MqlRates &bar, const SOrderBlock &ob)
 
 datetime LatestOBTouch(const SOrderBlock &ob, const ENUM_TIMEFRAMES reactionTF)
 {
-   // Detect the touch on the route's lower/reaction timeframe, not by the
-   // open time of a D1/H1 candle. This prevents a lower-TF confirmation
-   // that happened earlier inside the same higher-TF candle being counted.
+   // A touch is a transition from outside the zone to an overlapping bar.
+   // Staying inside the OB on subsequent bars must not reset the touch time.
    MqlRates bars[];
    if(!LoadRates(reactionTF,ob.breakoutTime,bars)) return 0;
    ExcludeFormingBar(reactionTF,bars);
 
    datetime latest=0;
-   for(int i=1;i<ArraySize(bars);i++)
+   int n=ArraySize(bars);
+   for(int i=1;i<n;i++)
    {
       if(bars[i].time<=ob.breakoutTime) continue;
       if(TouchesOB(bars[i],ob) && !TouchesOB(bars[i-1],ob))
@@ -684,10 +720,12 @@ datetime LatestOBTouch(const SOrderBlock &ob, const ENUM_TIMEFRAMES reactionTF)
 
    double px=(ob.direction==1?SymbolInfoDouble(_Symbol,SYMBOL_BID)
                              :SymbolInfoDouble(_Symbol,SYMBOL_ASK));
-   if(px>=ob.low && px<=ob.high)
+   datetime currentBar=iTime(_Symbol,reactionTF,0);
+   if(currentBar>ob.breakoutTime && px>=ob.low && px<=ob.high)
    {
-      datetime currentBar=iTime(_Symbol,reactionTF,0);
-      if(currentBar>latest) latest=currentBar;
+      bool lastClosedTouched=(n>0 && TouchesOB(bars[n-1],ob));
+      if(!lastClosedTouched && currentBar>latest)
+         latest=currentBar;
    }
    return latest;
 }
@@ -730,25 +768,38 @@ bool IsBearishPinbar(const MqlRates &b)
 
 // Exact-entry-TF OB may only be used during its first touch.
 // If price exits in the trade direction without a valid pattern, it is consumed.
-bool IsWithinFirstTouchWindow(const SOrderBlock &ob, const datetime patternTime)
+bool IsWithinFirstTouchWindow(const SOrderBlock &ob,
+                              const datetime patternTime,
+                              bool &expired)
 {
+   expired=false;
    MqlRates bars[];
-   if(!LoadRates(ob.timeframe, ob.breakoutTime, bars)) return false;
+   if(!LoadRates(ob.timeframe,ob.breakoutTime,bars)) return false;
 
-   int firstTouch = -1;
-   for(int i=1; i<ArraySize(bars); i++)
+   int firstTouch=-1;
+   for(int i=1;i<ArraySize(bars);i++)
    {
-      if(bars[i].time <= ob.breakoutTime) continue;
-      if(TouchesOB(bars[i], ob)) { firstTouch=i; break; }
+      if(bars[i].time<=ob.breakoutTime) continue;
+      if(TouchesOB(bars[i],ob)) { firstTouch=i; break; }
    }
-   if(firstTouch < 0) return false;
-   if(patternTime < bars[firstTouch].time) return false;
+   if(firstTouch<0) return false;
+   if(patternTime<bars[firstTouch].time) return false;
 
-   for(int i=firstTouch+1; i<ArraySize(bars); i++)
+   // Include the first-touch candle when it is earlier than the current
+   // signal candle. A signal on the first-touch candle itself remains valid.
+   for(int i=firstTouch;i<ArraySize(bars);i++)
    {
-      if(bars[i].time >= patternTime) break;
-      if(ob.direction == 1 && bars[i].close > ob.high) return false;
-      if(ob.direction == -1 && bars[i].close < ob.low) return false;
+      if(bars[i].time>=patternTime) break;
+      if(ob.direction==1 && bars[i].high>ob.high)
+      {
+         expired=true;
+         return false;
+      }
+      if(ob.direction==-1 && bars[i].low<ob.low)
+      {
+         expired=true;
+         return false;
+      }
    }
    return true;
 }
@@ -792,8 +843,13 @@ bool GetEntryPattern(const ENUM_TIMEFRAMES tf, const int direction,
    else
       validPattern=IsBearishEngulfing(prev,pattern) || IsBearishPinbar(pattern);
 
+   bool expired=false;
+   if(!IsWithinFirstTouchWindow(entryOB,patternTime,expired))
+   {
+      if(expired) MarkOBConsumed(tf,entryOB.candleTime);
+      return false;
+   }
    if(!validPattern || !TouchesOB(pattern,entryOB)) return false;
-   if(!IsWithinFirstTouchWindow(entryOB,patternTime)) return false;
    return true;
 }
 
@@ -883,6 +939,10 @@ bool BuildRouteSignal(const int route, const ENUM_TIMEFRAMES trendTF,
    if(!GetEntryPattern(entryTF,dir,entryOB,pattern,patternTime)) return false;
    datetime confirmationClosedAt=confirmation.time+PeriodSeconds(confirmTF);
    if(confirmationClosedAt > patternTime) return false;
+
+   // The exact-entry-TF OB is a one-touch resource even when later RR or
+   // execution checks reject the trade. Higher-TF OBs remain reusable.
+   MarkOBConsumed(entryTF,entryOB.candleTime);
 
    // Pattern must overlap the complete entry-timeframe OB range.
    if(!TouchesOB(pattern,entryOB)) return false;
@@ -978,13 +1038,15 @@ bool BuildRouteSignal(const int route, const ENUM_TIMEFRAMES trendTF,
       state.tp1=tp1;
       state.tp2=tp2;
       state.tp3=tp3;
-      state.stage=0;
+      state.tp1PartialClosed=false;
+      state.tp1StopMoved=false;
+      state.tp2PartialClosed=false;
+      state.tp2StopMoved=false;
       int n=ArraySize(g_positions);
       ArrayResize(g_positions,n+1);
       g_positions[n]=state;
    }
 
-   MarkOBConsumed(entryTF,entryOB.candleTime);
    Log(comment+" opened "+(dir==1?"BUY":"SELL")+
        " | entry="+DoubleToString(entry,_Digits)+
        " SL="+DoubleToString(sl,_Digits)+
@@ -1006,10 +1068,22 @@ void RemovePositionState(const int index)
 bool ClosePartialByTicket(const ulong ticket,const double volume)
 {
    double v=NormalizeVolume(volume);
-   if(v<=0.0) return false;
+   if(v<=0.0 || !PositionSelectByTicket(ticket)) return false;
+
+   double currentVolume=PositionGetDouble(POSITION_VOLUME);
+   if(v>=currentVolume) return false;
+
    if(AccountInfoInteger(ACCOUNT_MARGIN_MODE)==ACCOUNT_MARGIN_MODE_RETAIL_HEDGING)
       return g_trade.PositionClosePartial(ticket,v);
-   return g_trade.PositionClosePartial(_Symbol,v);
+
+   // Netting accounts reduce the single position with an opposite deal.
+   // The volume check above prevents accidental reversal.
+   ENUM_POSITION_TYPE type=(ENUM_POSITION_TYPE)PositionGetInteger(POSITION_TYPE);
+   if(type==POSITION_TYPE_BUY)
+      return g_trade.Sell(v,_Symbol,0.0,0.0,0.0,"3C partial close");
+   if(type==POSITION_TYPE_SELL)
+      return g_trade.Buy(v,_Symbol,0.0,0.0,0.0,"3C partial close");
+   return false;
 }
 
 void ManagePositions()
@@ -1023,58 +1097,67 @@ void ManagePositions()
          continue;
       }
 
-      double bid=SymbolInfoDouble(_Symbol,SYMBOL_BID);
-      double ask=SymbolInfoDouble(_Symbol,SYMBOL_ASK);
-      double current=(st.direction==1?bid:ask);
+      double current=(st.direction==1?SymbolInfoDouble(_Symbol,SYMBOL_BID)
+                                     :SymbolInfoDouble(_Symbol,SYMBOL_ASK));
       double open=PositionGetDouble(POSITION_PRICE_OPEN);
-      double currentSL=PositionGetDouble(POSITION_SL);
       double currentTP=PositionGetDouble(POSITION_TP);
-      double remaining=PositionGetDouble(POSITION_VOLUME);
+      bool hitTP1=(st.direction==1?current>=st.tp1:current<=st.tp1);
 
-      if(st.direction==1 && current>=st.tp1 && st.stage==0)
+      if(!g_positions[i].tp1PartialClosed && hitTP1)
       {
          if(ClosePartialByTicket(st.ticket,st.initialVolume*0.50))
-         {
-            // POSITION_PRICE_OPEN is the actual deal fill (Ask for buy), so the spread is already embedded.
-            double be=open;
-            g_trade.PositionModify(st.ticket,be,currentTP);
-            g_positions[i].stage=1;
-         }
-      }
-      else if(st.direction==-1 && current<=st.tp1 && st.stage==0)
-      {
-         if(ClosePartialByTicket(st.ticket,st.initialVolume*0.50))
-         {
-            // POSITION_PRICE_OPEN is the actual deal fill (Bid for sell), so the spread is already embedded.
-            double be=open;
-            g_trade.PositionModify(st.ticket,be,currentTP);
-            g_positions[i].stage=1;
-         }
+            g_positions[i].tp1PartialClosed=true;
+         else
+            Log("TP1 partial close failed; will retry. Ticket="+(string)st.ticket);
       }
 
       if(!PositionSelectByTicket(st.ticket)) { RemovePositionState(i); continue; }
-      currentSL=PositionGetDouble(POSITION_SL);
       currentTP=PositionGetDouble(POSITION_TP);
-      remaining=PositionGetDouble(POSITION_VOLUME);
+      open=PositionGetDouble(POSITION_PRICE_OPEN);
 
-      if(g_positions[i].stage==1)
+      if(g_positions[i].tp1PartialClosed && !g_positions[i].tp1StopMoved)
       {
-         bool hit=(st.direction==1?current>=st.tp2:current<=st.tp2);
-         if(hit && ClosePartialByTicket(st.ticket,st.initialVolume*0.175))
-         {
-            g_trade.PositionModify(st.ticket,st.tp1,currentTP);
-            g_positions[i].stage=2;
-         }
+         if(g_trade.PositionModify(st.ticket,open,currentTP))
+            g_positions[i].tp1StopMoved=true;
+         else
+            Log("TP1 stop-to-breakeven modification failed; will retry. Ticket="+(string)st.ticket);
+      }
+
+      if(!PositionSelectByTicket(st.ticket)) { RemovePositionState(i); continue; }
+      current=(st.direction==1?SymbolInfoDouble(_Symbol,SYMBOL_BID)
+                              :SymbolInfoDouble(_Symbol,SYMBOL_ASK));
+      bool hitTP2=(st.direction==1?current>=st.tp2:current<=st.tp2);
+
+      if(g_positions[i].tp1PartialClosed &&
+         !g_positions[i].tp2PartialClosed && hitTP2)
+      {
+         if(ClosePartialByTicket(st.ticket,st.initialVolume*0.175))
+            g_positions[i].tp2PartialClosed=true;
+         else
+            Log("TP2 partial close failed; will retry. Ticket="+(string)st.ticket);
+      }
+
+      if(!PositionSelectByTicket(st.ticket)) { RemovePositionState(i); continue; }
+      currentTP=PositionGetDouble(POSITION_TP);
+
+      if(g_positions[i].tp2PartialClosed && !g_positions[i].tp2StopMoved)
+      {
+         if(g_trade.PositionModify(st.ticket,st.tp1,currentTP))
+            g_positions[i].tp2StopMoved=true;
+         else
+            Log("TP2 stop-to-TP1 modification failed; will retry. Ticket="+(string)st.ticket);
       }
 
       if(!PositionSelectByTicket(st.ticket)) { RemovePositionState(i); continue; }
       current=(st.direction==1?SymbolInfoDouble(_Symbol,SYMBOL_BID)
                               :SymbolInfoDouble(_Symbol,SYMBOL_ASK));
       bool hitTP3=(st.direction==1?current>=st.tp3:current<=st.tp3);
-      if(hitTP3)
+      if(hitTP3 && g_positions[i].tp2PartialClosed)
       {
-         g_trade.PositionClose(st.ticket);
-         RemovePositionState(i);
+         if(g_trade.PositionClose(st.ticket))
+            RemovePositionState(i);
+         else
+            Log("TP3 full close failed; will retry. Ticket="+(string)st.ticket);
       }
    }
 }
@@ -1106,14 +1189,73 @@ int OnInit()
       return INIT_FAILED;
    }
 
+   if(!WarmUpRequiredTimeframes())
+   {
+      Log("Initialization stopped: one or more enabled route timeframes do not have enough synchronized history.");
+      return INIT_FAILED;
+   }
+
    if(AccountInfoInteger(ACCOUNT_MARGIN_MODE)!=ACCOUNT_MARGIN_MODE_RETAIL_HEDGING)
-      Log("WARNING: account is not hedging. Multiple independent XAUUSD trades cannot be represented separately on a netting account.");
+      Log("INFO: netting account detected; partial exits use opposite deals and independent simultaneous same-symbol positions remain unavailable.");
 
    if(!ExactPartialSplitsAvailable(NormalizeVolume(InpLots)))
-      Log("WARNING: lot step cannot reproduce the exact 17.5% TP2 close at this volume; enable strict mode or adjust InpLots.");
+   {
+      if(InpStrictPartialVolumeSplits)
+         Log("ENTRY BLOCKED until InpLots and symbol volume step allow exact 50%, 17.5% and 32.5% exits.");
+      else
+         Log("WARNING: strict split check is disabled; broker volume rounding can make staged exits differ from the strategy percentages.");
+   }
 
-   Log("EA v0.20 initialized. M30 confirmation path is excluded.");
+   Log("EA v001.200 initialized. M30 confirmation path is excluded.");
    return INIT_SUCCEEDED;
+}
+
+bool WarmUpRequiredTimeframes()
+{
+   ENUM_TIMEFRAMES needed[9];
+   int count=0;
+
+   if(InpEnableDailyPath)
+   {
+      needed[count++]=PERIOD_D1;
+      needed[count++]=PERIOD_H4;
+      needed[count++]=PERIOD_H1;
+   }
+   if(InpEnableH4Path)
+   {
+      needed[count++]=PERIOD_H4;
+      needed[count++]=PERIOD_H1;
+      needed[count++]=PERIOD_M15;
+   }
+   if(InpEnableH1Path)
+   {
+      needed[count++]=PERIOD_H1;
+      needed[count++]=PERIOD_M15;
+      needed[count++]=PERIOD_M5;
+   }
+
+   for(int i=0;i<count;i++)
+   {
+      bool alreadyChecked=false;
+      for(int j=0;j<i;j++)
+         if(needed[j]==needed[i]) { alreadyChecked=true; break; }
+      if(alreadyChecked) continue;
+
+      MqlRates probe[];
+      if(!LoadRates(needed[i],g_anchor.highTime,probe))
+      {
+         Log("Initialization stopped: required timeframe history is not synchronized for "+
+             EnumToString(needed[i]));
+         return false;
+      }
+      ExcludeFormingBar(needed[i],probe);
+      if(ArraySize(probe)<10)
+      {
+         Log("Initialization stopped: fewer than 10 closed bars on "+EnumToString(needed[i]));
+         return false;
+      }
+   }
+   return true;
 }
 
 void OnTick()
