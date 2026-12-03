@@ -106,10 +106,10 @@ bool InsideBar(const MqlRates &bars[], const int i)
    return (bars[i].high <= bars[i-1].high && bars[i].low >= bars[i-1].low);
 }
 
-bool LoadRates(const ENUM_TIMEFRAMES tf, const datetime fromTime, MqlRates &bars[])
+bool LoadRates(const ENUM_TIMEFRAMES tf, const datetime fromTime, MqlRates &bars[], const int minBars=10)
 {
    int capacity=InpHistoryBars;
-   if(capacity<10) capacity=10;
+   if(capacity<minBars) capacity=minBars;
 
    MqlRates tmp[];
    ArrayResize(tmp,capacity);
@@ -132,13 +132,13 @@ bool LoadRates(const ENUM_TIMEFRAMES tf, const datetime fromTime, MqlRates &bars
       synchronized=0;
       SeriesInfoInteger(_Symbol,tf,SERIES_SYNCHRONIZED,synchronized);
 
-      if(copied>=10 && synchronized!=0)
+      if(copied>=minBars && synchronized!=0)
          break;
 
       if(attempt<19) Sleep(100);
    }
 
-   if(copied<10 || synchronized==0)
+   if(copied<minBars || synchronized==0)
    {
       Log("History not ready for "+EnumToString(tf)+
           ". CopyRates="+IntegerToString(copied)+
@@ -1244,16 +1244,16 @@ bool WarmUpRequiredTimeframes()
       if(alreadyChecked) continue;
 
       MqlRates probe[];
-      if(!LoadRates(needed[i],g_anchor.highTime,probe))
+      if(!LoadRates(needed[i],g_anchor.highTime,probe,1))
       {
          Log("Initialization stopped: required timeframe history is not synchronized for "+
              EnumToString(needed[i]));
          return false;
       }
       ExcludeFormingBar(needed[i],probe);
-      if(ArraySize(probe)<10)
+      if(ArraySize(probe)<1)
       {
-         Log("Initialization stopped: fewer than 10 closed bars on "+EnumToString(needed[i]));
+         Log("Initialization stopped: no closed bars are available on "+EnumToString(needed[i]));
          return false;
       }
    }
