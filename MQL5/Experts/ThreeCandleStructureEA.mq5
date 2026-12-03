@@ -1,150 +1,867 @@
 //+------------------------------------------------------------------+
 //| ThreeCandleStructureEA.mq5                                       |
-//| Prototype: mechanical core for the approved Three-Candle rules.  |
-//| This build detects the 3 valid consecutive wick-break sequence   |
-//| and reports confirmations. It DOES NOT place orders yet.          |
-//| No discretionary/qualitative rules have been converted to guesses.|
+//| XAUUSD Expert Advisor - first executable backtest build           |
+//| Based only on the approved Three-Candle strategy documents.       |
 //+------------------------------------------------------------------+
 #property strict
-#property version   "0.10"
-#property description "Three-candle structure detector prototype; trade execution is intentionally disabled."
+#property version   "0.20"
+#property description "Three-Candle Structure EA for XAUUSD. See implementation notes in the repository."
 
-input ENUM_TIMEFRAMES InpStructureTF = PERIOD_H4;
-input bool InpPrintEvents = true;
+#include <Trade/Trade.mqh>
 
-datetime g_lastBarTime = 0;
+input double InpLots = 0.10;                 // Fixed volume; user-adjustable execution setting
+input ulong  InpMagic = 3122026;
+input int    InpDeviationPoints = 30;
+input int    InpHistoryBars = 100000;
+input double InpGoldPip = 0.01;              // XAUUSD: 1 pip = $0.01
+input int    InpStopBufferPips = 10;         // Approved: 10 pips = $0.10
+input bool   InpEnableDailyPath = true;      // D1 -> H4 -> H1
+input bool   InpEnableH4Path = true;         // H4 -> H1 -> M15
+input bool   InpEnableH1Path = true;         // H1 -> M15 -> M5
+input bool   InpRequireHedgingForConcurrentTrades = true;
+input bool   InpLogEvents = true;
 
-// The approved rule defines a valid correction step as a wick breach of
-// the immediately preceding candle's low/high. Inside Bars are ignored.
-// A complete automated trade path also needs the documented OB selection,
-// qualitative OB ranking and multi-timeframe state machine to be made
-// fully deterministic. Those are not guessed in this prototype.
+CTrade g_trade;
 
-struct SequenceState
+struct SAnchor
 {
-   int count;
-   datetime referenceTime;
-   double referenceHigh;
-   double referenceLow;
-   datetime lastCountedTime;
+   bool ready;
+   double high;
+   datetime highTime;
+   double low;
+   datetime lowTime;
 };
 
-SequenceState g_bearishCorrection; // 3 down-side wick breaches => swing high confirmed
-SequenceState g_bullishCorrection; // 3 up-side wick breaches => swing low confirmed
-
-void ResetSequence(SequenceState &s)
+struct SStructure
 {
-   s.count = 0;
-   s.referenceTime = 0;
-   s.referenceHigh = 0.0;
-   s.referenceLow = 0.0;
-   s.lastCountedTime = 0;
+   bool ready;
+   int direction;                // 1 bullish, -1 bearish, 0 not initialized
+   double swingHigh;
+   datetime swingHighTime;
+   double swingLow;
+   datetime swingLowTime;
+   double protectedLevel;
+};
+
+struct SOrderBlock
+{
+   bool valid;
+   int direction;
+   double low;
+   double high;
+   datetime candleTime;
+   datetime breakoutTime;
+   ENUM_TIMEFRAMES timeframe;
+};
+
+struct SConfirm
+{
+   bool valid;
+   datetime time;
+   double low;
+   double high;
+};
+
+struct SPositionState
+{
+   ulong ticket;
+   int direction;
+   double initialVolume;
+   double tp1;
+   double tp2;
+   double tp3;
+   double entrySpread;
+   int stage;                    // 0=before TP1, 1=TP1 done, 2=TP2 done
+};
+
+SAnchor g_anchor;
+SPositionState g_positions[];
+datetime g_lastEntryBar[3] = {0,0,0};
+ENUM_TIMEFRAMES g_usedOBTf[];
+datetime g_usedOBTime[];
+
+void Log(const string msg)
+{
+   if(InpLogEvents) Print("[ThreeCandleEA] ", msg);
 }
 
-bool IsInsideBar(const MqlRates &current, const MqlRates &previous)
+bool Bull(const MqlRates &b) { return b.close > b.open; }
+bool Bear(const MqlRates &b) { return b.close < b.open; }
+
+bool InsideBar(const MqlRates &bars[], const int i)
 {
-   return (current.high <= previous.high && current.low >= previous.low);
+   if(i <= 0) return false;
+   return (bars[i].high <= bars[i-1].high && bars[i].low >= bars[i-1].low);
 }
 
-bool IsBullish(const MqlRates &bar) { return bar.close > bar.open; }
-bool IsBearish(const MqlRates &bar) { return bar.close < bar.open; }
-
-void Report(const string message)
+bool LoadRates(const ENUM_TIMEFRAMES tf, const datetime fromTime, MqlRates &bars[])
 {
-   if(InpPrintEvents)
-      Print("[ThreeCandleStructure] ", message);
+   MqlRates tmp[];
+   ArrayResize(tmp, InpHistoryBars);
+   ArraySetAsSeries(tmp, false);
+   datetime toTime = TimeCurrent();
+   int copied = CopyRates(_Symbol, tf, fromTime, toTime, tmp);
+   if(copied < 10)
+   {
+      Log("Insufficient history for " + EnumToString(tf) +
+          ". CopyRates returned " + IntegerToString(copied));
+      return false;
+   }
+   ArrayResize(bars, copied);
+   ArraySetAsSeries(bars, false);
+   for(int i=0; i<copied; i++) bars[i] = tmp[i];
+   return true;
 }
 
-void OnNewClosedBar(const MqlRates &rates[])
+// Finds the last confirmed three-candle swing low before endIndex.
+// A valid upward correction candle must wick above the immediately
+// preceding candle's high. Inside Bars are ignored.
+bool FindLastConfirmedLow(const MqlRates &bars[], const int endIndex,
+                          double &price, datetime &pivotTime, int &confirmIndex)
 {
-   // rates[0] is the newest closed bar; rates[1] is the bar before it.
-   // Called with series indexing and enough bars loaded.
-   const MqlRates current  = rates[0];
-   const MqlRates previous = rates[1];
+   int reference = -1;
+   int count = 0;
+   bool found = false;
+   int last = MathMin(endIndex, ArraySize(bars)-1);
 
-   if(IsInsideBar(current, previous))
+   for(int i=0; i<=last; i++)
    {
-      // Inside Bar is excluded and does not advance either count.
-      Report("Inside Bar excluded from three-step count at "
-             + TimeToString(current.time));
-      return;
-   }
-
-   // Downward correction step: current wick breaches previous low.
-   if(current.low < previous.low)
-   {
-      if(g_bearishCorrection.lastCountedTime != current.time)
+      if(reference < 0)
       {
-         g_bearishCorrection.count++;
-         g_bearishCorrection.lastCountedTime = current.time;
-         Report("Down-side valid wick break #"
-                + IntegerToString(g_bearishCorrection.count)
-                + " at " + TimeToString(current.time));
+         if(Bear(bars[i])) reference = i;
+         continue;
       }
 
-      if(g_bearishCorrection.count >= 3)
+      if(bars[i].low < bars[reference].low)
       {
-         Report("SWING HIGH CONFIRMED (3 valid chained wick breaks). "
-                "Trade signal not emitted by this prototype.");
-         ResetSequence(g_bearishCorrection);
-      }
-   }
-
-   // Upward correction step: current wick breaches previous high.
-   if(current.high > previous.high)
-   {
-      if(g_bullishCorrection.lastCountedTime != current.time)
-      {
-         g_bullishCorrection.count++;
-         g_bullishCorrection.lastCountedTime = current.time;
-         Report("Up-side valid wick break #"
-                + IntegerToString(g_bullishCorrection.count)
-                + " at " + TimeToString(current.time));
+         reference = i;
+         count = 0;
+         continue;
       }
 
-      if(g_bullishCorrection.count >= 3)
+      if(InsideBar(bars, i)) continue;
+
+      if(i > 0 && bars[i].high > bars[i-1].high)
       {
-         Report("SWING LOW CONFIRMED (3 valid chained wick breaks). "
-                "Trade signal not emitted by this prototype.");
-         ResetSequence(g_bullishCorrection);
+         count++;
+         if(count >= 3)
+         {
+            price = bars[reference].low;
+            pivotTime = bars[reference].time;
+            confirmIndex = i;
+            found = true;
+            reference = -1;
+            count = 0;
+         }
       }
    }
+   return found;
+}
+
+// Finds the last confirmed three-candle swing high before endIndex.
+// A valid downward correction candle must wick below the immediately
+// preceding candle's low. Inside Bars are ignored.
+bool FindLastConfirmedHigh(const MqlRates &bars[], const int endIndex,
+                           double &price, datetime &pivotTime, int &confirmIndex)
+{
+   int reference = -1;
+   int count = 0;
+   bool found = false;
+   int last = MathMin(endIndex, ArraySize(bars)-1);
+
+   for(int i=0; i<=last; i++)
+   {
+      if(reference < 0)
+      {
+         if(Bull(bars[i])) reference = i;
+         continue;
+      }
+
+      if(bars[i].high > bars[reference].high)
+      {
+         reference = i;
+         count = 0;
+         continue;
+      }
+
+      if(InsideBar(bars, i)) continue;
+
+      if(i > 0 && bars[i].low < bars[i-1].low)
+      {
+         count++;
+         if(count >= 3)
+         {
+            price = bars[reference].high;
+            pivotTime = bars[reference].time;
+            confirmIndex = i;
+            found = true;
+            reference = -1;
+            count = 0;
+         }
+      }
+   }
+   return found;
+}
+
+// Initial anchor: maximum D1 high in the trailing 365 days and the last
+// confirmed three-candle swing low preceding that high.
+bool BuildAnnualAnchor()
+{
+   MqlRates d1[];
+   datetime fromTime = TimeCurrent() - 365 * 86400;
+   if(!LoadRates(PERIOD_D1, fromTime, d1)) return false;
+
+   int highIndex = -1;
+   double annualHigh = -DBL_MAX;
+   for(int i=0; i<ArraySize(d1); i++)
+   {
+      if(d1[i].time < fromTime) continue;
+      if(d1[i].high > annualHigh)
+      {
+         annualHigh = d1[i].high;
+         highIndex = i;
+      }
+   }
+   if(highIndex < 0) return false;
+
+   double priorLow = 0.0;
+   datetime priorLowTime = 0;
+   int confirmIndex = -1;
+   if(!FindLastConfirmedLow(d1, highIndex-1, priorLow, priorLowTime, confirmIndex))
+   {
+      Log("Annual anchor not ready: no confirmed three-candle low exists before the 1-year high.");
+      return false;
+   }
+   if(priorLowTime >= d1[highIndex].time) return false;
+
+   g_anchor.ready = true;
+   g_anchor.high = annualHigh;
+   g_anchor.highTime = d1[highIndex].time;
+   g_anchor.low = priorLow;
+   g_anchor.lowTime = priorLowTime;
+
+   Log("Annual anchor set: High=" + DoubleToString(g_anchor.high,_Digits) +
+       " at " + TimeToString(g_anchor.highTime) +
+       " | Low=" + DoubleToString(g_anchor.low,_Digits) +
+       " at " + TimeToString(g_anchor.lowTime));
+   return true;
+}
+
+bool BuildStructure(const ENUM_TIMEFRAMES tf, SStructure &s, MqlRates &bars[])
+{
+   s.ready = false;
+   if(!g_anchor.ready) return false;
+   if(!LoadRates(tf, g_anchor.lowTime, bars)) return false;
+
+   s.swingHigh = g_anchor.high;
+   s.swingHighTime = g_anchor.highTime;
+   s.swingLow = g_anchor.low;
+   s.swingLowTime = g_anchor.lowTime;
+
+   double p=0.0;
+   datetime pt=0;
+   int ci=-1;
+
+   if(FindLastConfirmedHigh(bars, ArraySize(bars)-1, p, pt, ci) && pt > s.swingHighTime)
+   {
+      s.swingHigh = p;
+      s.swingHighTime = pt;
+   }
+   if(FindLastConfirmedLow(bars, ArraySize(bars)-1, p, pt, ci) && pt > s.swingLowTime)
+   {
+      s.swingLow = p;
+      s.swingLowTime = pt;
+   }
+
+   if(s.swingHighTime > s.swingLowTime)
+   {
+      s.direction = 1;
+      s.protectedLevel = s.swingLow;
+   }
+   else
+   {
+      s.direction = -1;
+      s.protectedLevel = s.swingHigh;
+   }
+
+   int last = ArraySize(bars)-1;
+   double lastClose = bars[last].close;
+   if(s.direction == 1 && lastClose < s.protectedLevel)
+   {
+      s.direction = -1;
+      s.protectedLevel = s.swingHigh;
+   }
+   else if(s.direction == -1 && lastClose > s.protectedLevel)
+   {
+      s.direction = 1;
+      s.protectedLevel = s.swingLow;
+   }
+   else
+   {
+      // A wick-only breach moves the protected level to that candle's extreme.
+      if(s.direction == 1 && bars[last].low < s.protectedLevel)
+         s.protectedLevel = bars[last].low;
+      if(s.direction == -1 && bars[last].high > s.protectedLevel)
+         s.protectedLevel = bars[last].high;
+   }
+
+   s.ready = true;
+   return true;
+}
+
+int IndexAtOrAfter(const MqlRates &bars[], const datetime t)
+{
+   for(int i=0; i<ArraySize(bars); i++)
+      if(bars[i].time >= t) return i;
+   return -1;
+}
+
+bool FindNearestValidOB(const ENUM_TIMEFRAMES tf, const int direction,
+                        const double currentPrice, SOrderBlock &ob)
+{
+   SStructure st;
+   MqlRates bars[];
+   ob.valid = false;
+   if(!BuildStructure(tf, st, bars)) return false;
+
+   double level = (direction == 1 ? st.swingHigh : st.swingLow);
+   datetime levelTime = (direction == 1 ? st.swingHighTime : st.swingLowTime);
+   int levelIndex = IndexAtOrAfter(bars, levelTime);
+   if(levelIndex < 0) return false;
+
+   int breakoutIndex = -1;
+   for(int i=levelIndex+1; i<ArraySize(bars); i++)
+   {
+      if(direction == 1 && bars[i].close > level)
+      {
+         breakoutIndex = i;
+         break;
+      }
+      if(direction == -1 && bars[i].close < level)
+      {
+         breakoutIndex = i;
+         break;
+      }
+   }
+
+   int candidate = -1;
+   if(breakoutIndex >= 0)
+   {
+      for(int i=breakoutIndex-1; i>levelIndex; i--)
+      {
+         if(direction == 1 && Bear(bars[i])) { candidate=i; break; }
+         if(direction == -1 && Bull(bars[i])) { candidate=i; break; }
+      }
+   }
+   if(candidate < 0) return false;
+
+   double zoneLow = bars[candidate].low;
+   double zoneHigh = bars[candidate].high;
+
+   // OB invalidation is checked only by a close beyond its far boundary
+   // on the OB's own timeframe.
+   for(int i=breakoutIndex+1; i<ArraySize(bars); i++)
+   {
+      if(direction == 1 && bars[i].close < zoneLow) return false;
+      if(direction == -1 && bars[i].close > zoneHigh) return false;
+   }
+
+   // Select the nearest valid zone on the correct side of current price.
+   if(direction == 1 && currentPrice < zoneLow) return false;
+   if(direction == -1 && currentPrice > zoneHigh) return false;
+
+   ob.valid = true;
+   ob.direction = direction;
+   ob.low = zoneLow;
+   ob.high = zoneHigh;
+   ob.candleTime = bars[candidate].time;
+   ob.breakoutTime = bars[breakoutIndex].time;
+   ob.timeframe = tf;
+   return true;
+}
+
+bool TouchesOB(const MqlRates &bar, const SOrderBlock &ob)
+{
+   return (bar.high >= ob.low && bar.low <= ob.high);
+}
+
+// Latest distinct re-touch event of an upper-timeframe OB.
+datetime LatestOBTouch(const SOrderBlock &ob)
+{
+   MqlRates bars[];
+   if(!LoadRates(ob.timeframe, ob.breakoutTime, bars)) return 0;
+   datetime latest = 0;
+   for(int i=1; i<ArraySize(bars); i++)
+   {
+      if(bars[i].time <= ob.breakoutTime) continue;
+      if(TouchesOB(bars[i], ob) && !TouchesOB(bars[i-1], ob))
+         latest = bars[i].time;
+   }
+
+   double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID);
+   double ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
+   double px = (ob.direction == 1 ? bid : ask);
+   if(px >= ob.low && px <= ob.high)
+   {
+      datetime currentBar = iTime(_Symbol, ob.timeframe, 0);
+      if(currentBar > latest) latest = currentBar;
+   }
+   return latest;
+}
+
+bool HasStructureBreakSince(const ENUM_TIMEFRAMES tf, const int direction,
+                             const datetime since, SConfirm &confirm)
+{
+   confirm.valid = false;
+   SStructure st;
+   MqlRates bars[];
+   if(!BuildStructure(tf, st, bars)) return false;
+
+   double level = (direction == 1 ? st.swingHigh : st.swingLow);
+   datetime pivotTime = (direction == 1 ? st.swingHighTime : st.swingLowTime);
+   if(pivotTime >= since) return false;
+
+   for(int i=0; i<ArraySize(bars); i++)
+   {
+      if(bars[i].time <= since) continue;
+      if(direction == 1 && bars[i].close > level)
+      {
+         confirm.valid = true;
+         confirm.time = bars[i].time;
+         confirm.low = bars[i].low;
+         confirm.high = bars[i].high;
+         return true;
+      }
+      if(direction == -1 && bars[i].close < level)
+      {
+         confirm.valid = true;
+         confirm.time = bars[i].time;
+         confirm.low = bars[i].low;
+         confirm.high = bars[i].high;
+         return true;
+      }
+   }
+   return false;
+}
+
+bool IsBullishEngulfing(const MqlRates &prev, const MqlRates &cur)
+{
+   return (Bear(prev) && Bull(cur) &&
+           cur.open <= prev.open && cur.close >= prev.close);
+}
+
+bool IsBearishEngulfing(const MqlRates &prev, const MqlRates &cur)
+{
+   return (Bull(prev) && Bear(cur) &&
+           cur.open >= prev.open && cur.close <= prev.close);
+}
+
+bool IsBullishPinbar(const MqlRates &b)
+{
+   double body = MathAbs(b.close-b.open);
+   if(body <= 0.0) return false;
+   double lower = MathMin(b.open,b.close)-b.low;
+   double upper = b.high-MathMax(b.open,b.close);
+   double range = b.high-b.low;
+   if(range <= 0.0) return false;
+   return (lower >= 2.0*body && upper <= body &&
+           b.close >= b.low + 0.75*range);
+}
+
+bool IsBearishPinbar(const MqlRates &b)
+{
+   double body = MathAbs(b.close-b.open);
+   if(body <= 0.0) return false;
+   double upper = b.high-MathMax(b.open,b.close);
+   double lower = MathMin(b.open,b.close)-b.low;
+   double range = b.high-b.low;
+   if(range <= 0.0) return false;
+   return (upper >= 2.0*body && lower <= body &&
+           b.close <= b.low + 0.25*range);
+}
+
+// Exact-entry-TF OB may only be used during its first touch.
+// If price exits in the trade direction without a valid pattern, it is consumed.
+bool IsWithinFirstTouchWindow(const SOrderBlock &ob, const datetime patternTime)
+{
+   MqlRates bars[];
+   if(!LoadRates(ob.timeframe, ob.breakoutTime, bars)) return false;
+
+   int firstTouch = -1;
+   for(int i=1; i<ArraySize(bars); i++)
+   {
+      if(bars[i].time <= ob.breakoutTime) continue;
+      if(TouchesOB(bars[i], ob)) { firstTouch=i; break; }
+   }
+   if(firstTouch < 0) return false;
+   if(patternTime < bars[firstTouch].time) return false;
+
+   for(int i=firstTouch+1; i<ArraySize(bars); i++)
+   {
+      if(bars[i].time >= patternTime) break;
+      if(ob.direction == 1 && bars[i].close > ob.high) return false;
+      if(ob.direction == -1 && bars[i].close < ob.low) return false;
+   }
+   return true;
+}
+
+bool WasOBConsumed(const ENUM_TIMEFRAMES tf, const datetime obTime)
+{
+   for(int i=0; i<ArraySize(g_usedOBTime); i++)
+      if(g_usedOBTf[i] == tf && g_usedOBTime[i] == obTime) return true;
+   return false;
+}
+
+void MarkOBConsumed(const ENUM_TIMEFRAMES tf, const datetime obTime)
+{
+   int n=ArraySize(g_usedOBTime);
+   ArrayResize(g_usedOBTime,n+1);
+   ArrayResize(g_usedOBTf,n+1);
+   g_usedOBTime[n]=obTime;
+   g_usedOBTf[n]=tf;
+}
+
+bool GetEntryPattern(const ENUM_TIMEFRAMES tf, const int direction,
+                     SOrderBlock &entryOB, MqlRates &pattern,
+                     datetime &patternTime)
+{
+   double px = (direction == 1 ? SymbolInfoDouble(_Symbol,SYMBOL_BID)
+                               : SymbolInfoDouble(_Symbol,SYMBOL_ASK));
+   if(!FindNearestValidOB(tf,direction,px,entryOB)) return false;
+   if(WasOBConsumed(tf,entryOB.candleTime)) return false;
+
+   MqlRates bars[];
+   if(!LoadRates(tf, entryOB.breakoutTime, bars)) return false;
+   int n=ArraySize(bars);
+   if(n<3) return false;
+   pattern=bars[n-2];             // last closed candle
+   MqlRates prev=bars[n-3];
+   patternTime=pattern.time;
+
+   bool validPattern=false;
+   if(direction==1)
+      validPattern=IsBullishEngulfing(prev,pattern) || IsBullishPinbar(pattern);
+   else
+      validPattern=IsBearishEngulfing(prev,pattern) || IsBearishPinbar(pattern);
+
+   if(!validPattern || !TouchesOB(pattern,entryOB)) return false;
+   if(!IsWithinFirstTouchWindow(entryOB,patternTime)) return false;
+   return true;
+}
+
+bool FindWaveExtremes(const ENUM_TIMEFRAMES tf, const datetime fromTime,
+                      const datetime toTime, const int direction,
+                      double &waveLow, double &waveHigh)
+{
+   MqlRates bars[];
+   if(!LoadRates(tf,fromTime,bars)) return false;
+   waveLow=DBL_MAX;
+   waveHigh=-DBL_MAX;
+   bool found=false;
+   for(int i=0; i<ArraySize(bars); i++)
+   {
+      if(bars[i].time < fromTime || bars[i].time > toTime) continue;
+      waveLow=MathMin(waveLow,bars[i].low);
+      waveHigh=MathMax(waveHigh,bars[i].high);
+      found=true;
+   }
+   return found && waveHigh>waveLow;
+}
+
+double NormalizeVolume(double volume)
+{
+   double step=SymbolInfoDouble(_Symbol,SYMBOL_VOLUME_STEP);
+   double minv=SymbolInfoDouble(_Symbol,SYMBOL_VOLUME_MIN);
+   double maxv=SymbolInfoDouble(_Symbol,SYMBOL_VOLUME_MAX);
+   if(step<=0.0) return 0.0;
+   volume=MathFloor(volume/step+1e-8)*step;
+   volume=MathMin(volume,maxv);
+   if(volume<minv) return 0.0;
+   int digits=2;
+   if(step<0.01) digits=3;
+   if(step<0.001) digits=4;
+   return NormalizeDouble(volume,digits);
+}
+
+bool HasOpenPositionForThisEA()
+{
+   for(int i=0; i<PositionsTotal(); i++)
+   {
+      ulong ticket=PositionGetTicket(i);
+      if(ticket==0) continue;
+      if(PositionGetString(POSITION_SYMBOL)==_Symbol &&
+         (ulong)PositionGetInteger(POSITION_MAGIC)==InpMagic)
+         return true;
+   }
+   return false;
+}
+
+bool BuildRouteSignal(const int route, const ENUM_TIMEFRAMES trendTF,
+                      const ENUM_TIMEFRAMES outerOBTF,
+                      const ENUM_TIMEFRAMES confirmTF,
+                      const ENUM_TIMEFRAMES entryTF)
+{
+   SStructure trend;
+   MqlRates trendBars[];
+   if(!BuildStructure(trendTF,trend,trendBars) || trend.direction==0) return false;
+   int dir=trend.direction;
+
+   double px=(dir==1?SymbolInfoDouble(_Symbol,SYMBOL_BID):SymbolInfoDouble(_Symbol,SYMBOL_ASK));
+   SOrderBlock outerOB;
+   if(!FindNearestValidOB(outerOBTF,dir,px,outerOB)) return false;
+
+   datetime outerTouch=LatestOBTouch(outerOB);
+   if(outerTouch==0) return false;
+
+   SConfirm confirmation;
+   if(!HasStructureBreakSince(confirmTF,dir,outerTouch,confirmation)) return false;
+
+   SOrderBlock entryOB;
+   MqlRates pattern;
+   datetime patternTime=0;
+   if(!GetEntryPattern(entryTF,dir,entryOB,pattern,patternTime)) return false;
+   if(confirmation.time > patternTime) return false;
+
+   // Pattern must overlap the complete entry-timeframe OB range.
+   if(!TouchesOB(pattern,entryOB)) return false;
+
+   // SL: the more extreme of the OB boundary and the pattern/confirmation wick,
+   // plus the approved 10-pip XAUUSD buffer.
+   double buffer=InpStopBufferPips*InpGoldPip;
+   double entry=(dir==1?SymbolInfoDouble(_Symbol,SYMBOL_ASK)
+                       :SymbolInfoDouble(_Symbol,SYMBOL_BID));
+   double sl=0.0;
+   if(dir==1)
+   {
+      double base=MathMin(entryOB.low,MathMin(pattern.low,confirmation.low));
+      sl=base-buffer;
+   }
+   else
+   {
+      double base=MathMax(entryOB.high,MathMax(pattern.high,confirmation.high));
+      sl=base+buffer;
+   }
+
+   // TP1: nearest opposing valid OB on the main structure timeframe.
+   SOrderBlock counterOB;
+   if(!FindNearestValidOB(trendTF,-dir,entry,counterOB)) return false;
+   double tp1=(dir==1?counterOB.low:counterOB.high);
+
+   double waveLow=0.0,waveHigh=0.0;
+   if(!FindWaveExtremes(trendTF,entryOB.breakoutTime,patternTime,dir,waveLow,waveHigh))
+      return false;
+
+   double tp2=(dir==1?waveHigh:waveLow);
+   double tp3=(dir==1?waveLow+1.618*(waveHigh-waveLow)
+                      :waveHigh-1.618*(waveHigh-waveLow));
+
+   if(dir==1)
+   {
+      if(sl>=entry || tp1<=entry || tp2<=entry || tp3<=tp2) return false;
+   }
+   else
+   {
+      if(sl<=entry || tp1>=entry || tp2>=entry || tp3>=tp2) return false;
+   }
+
+   double risk=MathAbs(entry-sl);
+   double reward=MathAbs(tp1-entry);
+   if(risk<=0.0 || reward/risk < 2.0) return false;
+
+   if(InpRequireHedgingForConcurrentTrades &&
+      AccountInfoInteger(ACCOUNT_MARGIN_MODE)!=ACCOUNT_MARGIN_MODE_RETAIL_HEDGING &&
+      HasOpenPositionForThisEA())
+   {
+      Log("Netting account detected: independent same-symbol positions cannot be maintained; new entry skipped.");
+      return false;
+   }
+
+   double lots=NormalizeVolume(InpLots);
+   if(lots<=0.0) return false;
+
+   g_trade.SetExpertMagicNumber(InpMagic);
+   g_trade.SetDeviationInPoints(InpDeviationPoints);
+   string comment=(route==0?"3C_D1":(route==1?"3C_H4":"3C_H1"));
+
+   bool sent=false;
+   if(dir==1) sent=g_trade.Buy(lots,_Symbol,0.0,sl,tp3,comment);
+   else       sent=g_trade.Sell(lots,_Symbol,0.0,sl,tp3,comment);
+
+   if(!sent)
+   {
+      Log("Order failed: " + g_trade.ResultRetcodeDescription());
+      return false;
+   }
+
+   // Register the new position and its independent TP ladder.
+   ulong newTicket=0;
+   long newestTime=-1;
+   for(int i=0;i<PositionsTotal();i++)
+   {
+      ulong ticket=PositionGetTicket(i);
+      if(ticket==0) continue;
+      if(PositionGetString(POSITION_SYMBOL)!=_Symbol ||
+         (ulong)PositionGetInteger(POSITION_MAGIC)!=InpMagic) continue;
+      long t=(long)PositionGetInteger(POSITION_TIME_MSC);
+      if(t>=newestTime) { newestTime=t; newTicket=ticket; }
+   }
+
+   if(newTicket>0)
+   {
+      SPositionState state;
+      state.ticket=newTicket;
+      state.direction=dir;
+      state.initialVolume=PositionGetDouble(POSITION_VOLUME);
+      state.tp1=tp1;
+      state.tp2=tp2;
+      state.tp3=tp3;
+      state.entrySpread=SymbolInfoDouble(_Symbol,SYMBOL_ASK)-SymbolInfoDouble(_Symbol,SYMBOL_BID);
+      state.stage=0;
+      int n=ArraySize(g_positions);
+      ArrayResize(g_positions,n+1);
+      g_positions[n]=state;
+   }
+
+   MarkOBConsumed(entryTF,entryOB.candleTime);
+   Log(comment+" opened "+(dir==1?"BUY":"SELL")+
+       " | entry="+DoubleToString(entry,_Digits)+
+       " SL="+DoubleToString(sl,_Digits)+
+       " TP1="+DoubleToString(tp1,_Digits)+
+       " TP2="+DoubleToString(tp2,_Digits)+
+       " TP3="+DoubleToString(tp3,_Digits)+
+       " RR(TP1)="+DoubleToString(reward/risk,2));
+   return true;
+}
+
+void RemovePositionState(const int index)
+{
+   int n=ArraySize(g_positions);
+   if(index<0 || index>=n) return;
+   for(int i=index;i<n-1;i++) g_positions[i]=g_positions[i+1];
+   ArrayResize(g_positions,n-1);
+}
+
+bool ClosePartialByTicket(const ulong ticket,const double volume)
+{
+   double v=NormalizeVolume(volume);
+   if(v<=0.0) return false;
+   return g_trade.PositionClosePartial(ticket,v);
+}
+
+void ManagePositions()
+{
+   for(int i=ArraySize(g_positions)-1;i>=0;i--)
+   {
+      SPositionState st=g_positions[i];
+      if(!PositionSelectByTicket(st.ticket))
+      {
+         RemovePositionState(i);
+         continue;
+      }
+
+      double bid=SymbolInfoDouble(_Symbol,SYMBOL_BID);
+      double ask=SymbolInfoDouble(_Symbol,SYMBOL_ASK);
+      double current=(st.direction==1?bid:ask);
+      double open=PositionGetDouble(POSITION_PRICE_OPEN);
+      double currentSL=PositionGetDouble(POSITION_SL);
+      double currentTP=PositionGetDouble(POSITION_TP);
+      double remaining=PositionGetDouble(POSITION_VOLUME);
+
+      if(st.direction==1 && current>=st.tp1 && st.stage==0)
+      {
+         if(ClosePartialByTicket(st.ticket,st.initialVolume*0.50))
+         {
+            double be=open+st.entrySpread;
+            g_trade.PositionModify(st.ticket,be,currentTP);
+            g_positions[i].stage=1;
+         }
+      }
+      else if(st.direction==-1 && current<=st.tp1 && st.stage==0)
+      {
+         if(ClosePartialByTicket(st.ticket,st.initialVolume*0.50))
+         {
+            double be=open-st.entrySpread;
+            g_trade.PositionModify(st.ticket,be,currentTP);
+            g_positions[i].stage=1;
+         }
+      }
+
+      if(!PositionSelectByTicket(st.ticket)) { RemovePositionState(i); continue; }
+      currentSL=PositionGetDouble(POSITION_SL);
+      currentTP=PositionGetDouble(POSITION_TP);
+      remaining=PositionGetDouble(POSITION_VOLUME);
+
+      if(g_positions[i].stage==1)
+      {
+         bool hit=(st.direction==1?current>=st.tp2:current<=st.tp2);
+         if(hit && ClosePartialByTicket(st.ticket,st.initialVolume*0.175))
+         {
+            g_trade.PositionModify(st.ticket,st.tp1,currentTP);
+            g_positions[i].stage=2;
+         }
+      }
+
+      if(!PositionSelectByTicket(st.ticket)) { RemovePositionState(i); continue; }
+      current=(st.direction==1?SymbolInfoDouble(_Symbol,SYMBOL_BID)
+                              :SymbolInfoDouble(_Symbol,SYMBOL_ASK));
+      bool hitTP3=(st.direction==1?current>=st.tp3:current<=st.tp3);
+      if(hitTP3)
+      {
+         g_trade.PositionClose(st.ticket);
+         RemovePositionState(i);
+      }
+   }
+}
+
+bool IsNewBar(const ENUM_TIMEFRAMES tf, datetime &lastBar)
+{
+   datetime t=iTime(_Symbol,tf,0);
+   if(t==0 || t==lastBar) return false;
+   lastBar=t;
+   return true;
 }
 
 int OnInit()
 {
-   ResetSequence(g_bearishCorrection);
-   ResetSequence(g_bullishCorrection);
-   g_lastBarTime = 0;
-   Report("Initialized. Order placement is DISABLED in prototype v0.10.");
+   if(StringFind(_Symbol,"XAUUSD")<0)
+   {
+      Log("Attach this EA to an XAUUSD symbol. Current symbol: "+_Symbol);
+      return INIT_FAILED;
+   }
+   if(InpGoldPip<=0.0 || InpStopBufferPips<=0 || InpLots<=0.0)
+      return INIT_PARAMETERS_INCORRECT;
+
+   g_trade.SetExpertMagicNumber(InpMagic);
+   g_trade.SetDeviationInPoints(InpDeviationPoints);
+
+   if(!BuildAnnualAnchor())
+   {
+      Log("Initialization stopped: annual high / prior confirmed three-candle low could not be established.");
+      return INIT_FAILED;
+   }
+
+   if(AccountInfoInteger(ACCOUNT_MARGIN_MODE)!=ACCOUNT_MARGIN_MODE_RETAIL_HEDGING)
+      Log("WARNING: account is not hedging. Multiple independent XAUUSD trades cannot be represented separately on a netting account.");
+
+   Log("EA v0.20 initialized. M30 confirmation path is excluded.");
    return INIT_SUCCEEDED;
 }
 
 void OnTick()
 {
-   MqlRates rates[];
-   ArraySetAsSeries(rates, true);
+   ManagePositions();
 
-   // Need the latest two closed candles and current bar timestamp.
-   if(CopyRates(_Symbol, InpStructureTF, 0, 3, rates) < 3)
-      return;
+   if(InpEnableDailyPath && IsNewBar(PERIOD_H1,g_lastEntryBar[0]))
+      BuildRouteSignal(0,PERIOD_D1,PERIOD_D1,PERIOD_H4,PERIOD_H1);
 
-   // Process once per new candle. rates[1] is the latest fully closed bar.
-   if(rates[0].time == g_lastBarTime)
-      return;
-   g_lastBarTime = rates[0].time;
+   if(InpEnableH4Path && IsNewBar(PERIOD_M15,g_lastEntryBar[1]))
+      BuildRouteSignal(1,PERIOD_H4,PERIOD_H1,PERIOD_M15,PERIOD_M15);
 
-   // Present the last closed bar as rates[0], prior closed as rates[1].
-   MqlRates closedRates[];
-   ArrayResize(closedRates, 2);
-   ArraySetAsSeries(closedRates, true);
-   closedRates[0] = rates[1];
-   closedRates[1] = rates[2];
-
-   OnNewClosedBar(closedRates);
+   if(InpEnableH1Path && IsNewBar(PERIOD_M5,g_lastEntryBar[2]))
+      BuildRouteSignal(2,PERIOD_H1,PERIOD_H1,PERIOD_M15,PERIOD_M5);
 }
 
 void OnDeinit(const int reason)
 {
-   Report("Stopped. reason=" + IntegerToString(reason));
+   Log("EA stopped. reason="+IntegerToString(reason));
 }
