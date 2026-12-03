@@ -860,6 +860,10 @@ bool BuildRouteSignal(const int route, const ENUM_TIMEFRAMES trendTF,
    SConfirm confirmation;
    if(!HasStructureBreakSince(confirmTF,dir,outerTouch,confirmation)) return false;
 
+   // The route rule requires the confirming structure break/reversal to
+   // occur inside the contextual higher-timeframe OB.
+   if(confirmation.high<outerOB.low || confirmation.low>outerOB.high) return false;
+
    SOrderBlock entryOB;
    MqlRates pattern;
    datetime patternTime=0;
