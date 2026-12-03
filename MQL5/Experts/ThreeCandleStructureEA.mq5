@@ -293,7 +293,7 @@ bool BuildStructure(const ENUM_TIMEFRAMES tf, SStructure &s, MqlRates &bars[])
 
    for(int i=0;i<n;i++)
    {
-      if(bars[i].time<=g_anchor.highTime) continue;
+      if(bars[i].time<g_anchor.highTime+PeriodSeconds(PERIOD_D1)) continue;
 
       // Update confirmed swing references only when their third valid
       // wick-break candle has closed.
@@ -420,7 +420,7 @@ void BuildPivotTrack(const MqlRates &bars[],
 
    for(int i=0;i<n;i++)
    {
-      if(bars[i].time>g_anchor.highTime)
+      if(bars[i].time>=g_anchor.highTime+PeriodSeconds(PERIOD_D1))
       {
          if(highRef<0)
          {
