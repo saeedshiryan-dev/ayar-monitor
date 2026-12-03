@@ -829,6 +829,15 @@ double NormalizeVolume(double volume)
    return NormalizeDouble(volume,digits);
 }
 
+bool ExactPartialSplitsAvailable(const double volume)
+{
+   double first=NormalizeVolume(volume*0.50);
+   double second=NormalizeVolume(volume*0.175);
+   double tolerance=SymbolInfoDouble(_Symbol,SYMBOL_VOLUME_STEP)*0.0001;
+   return (MathAbs(first-volume*0.50)<=tolerance &&
+           MathAbs(second-volume*0.175)<=tolerance);
+}
+
 bool HasOpenPositionForThisEA()
 {
    for(int i=0; i<PositionsTotal(); i++)
