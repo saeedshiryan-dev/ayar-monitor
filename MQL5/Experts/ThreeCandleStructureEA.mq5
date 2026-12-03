@@ -1106,6 +1106,9 @@ int OnInit()
    if(AccountInfoInteger(ACCOUNT_MARGIN_MODE)!=ACCOUNT_MARGIN_MODE_RETAIL_HEDGING)
       Log("WARNING: account is not hedging. Multiple independent XAUUSD trades cannot be represented separately on a netting account.");
 
+   if(!ExactPartialSplitsAvailable(NormalizeVolume(InpLots)))
+      Log("WARNING: lot step cannot reproduce the exact 17.5% TP2 close at this volume; enable strict mode or adjust InpLots.");
+
    Log("EA v0.20 initialized. M30 confirmation path is excluded.");
    return INIT_SUCCEEDED;
 }
