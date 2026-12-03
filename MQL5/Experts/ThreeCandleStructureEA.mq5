@@ -140,7 +140,7 @@ bool FindLastConfirmedLow(const MqlRates &bars[], const int endIndex,
          continue;
       }
 
-      if(bars[i].low < bars[reference].low)
+      if(bars[i].low < bars[reference].low && Bull(bars[i]))
       {
          reference = i;
          count = 0;
@@ -185,7 +185,7 @@ bool FindLastConfirmedHigh(const MqlRates &bars[], const int endIndex,
          continue;
       }
 
-      if(bars[i].high > bars[reference].high)
+      if(bars[i].high > bars[reference].high && Bear(bars[i]))
       {
          reference = i;
          count = 0;
@@ -425,7 +425,7 @@ void BuildPivotTrack(const MqlRates &bars[],
          {
             if(Bull(bars[i])) highRef=i;
          }
-         else if(bars[i].high>bars[highRef].high)
+         else if(bars[i].high>bars[highRef].high && Bear(bars[i]))
          {
             highRef=i;
             downCount=0;
@@ -447,7 +447,7 @@ void BuildPivotTrack(const MqlRates &bars[],
          {
             if(Bear(bars[i])) lowRef=i;
          }
-         else if(bars[i].low<bars[lowRef].low)
+         else if(bars[i].low<bars[lowRef].low && Bull(bars[i]))
          {
             lowRef=i;
             upCount=0;
