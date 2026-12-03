@@ -4,7 +4,7 @@
 //| Based only on the approved Three-Candle strategy documents.       |
 //+------------------------------------------------------------------+
 #property strict
-#property version   "0.20"
+#property version   "0.200"
 #property description "Three-Candle Structure EA for XAUUSD. See implementation notes in the repository."
 
 #include <Trade/Trade.mqh>
@@ -547,6 +547,8 @@ bool FindNearestValidOB(const ENUM_TIMEFRAMES tf, const int direction,
    double bestDistance=1.0e100;
    datetime bestCandleTime=0;
    SOrderBlock best;
+   ZeroMemory(best);
+   best.valid=false;
    bool found=false;
 
    // Evaluate confirmed structural breaks and choose the closest valid OB.
