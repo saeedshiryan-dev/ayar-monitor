@@ -4,7 +4,7 @@
 //| Based only on the approved Three-Candle strategy documents.       |
 //+------------------------------------------------------------------+
 #property strict
-#property version   "001.200"
+#property version   "100.200"
 #property description "Three-Candle Structure EA for XAUUSD. See implementation notes in the repository."
 
 #include <Trade/Trade.mqh>
@@ -1208,7 +1208,7 @@ int OnInit()
          Log("WARNING: strict split check is disabled; broker volume rounding can make staged exits differ from the strategy percentages.");
    }
 
-   Log("EA v001.200 initialized. M30 confirmation path is excluded.");
+   Log("EA v100.200 initialized. M30 confirmation path is excluded.");
    return INIT_SUCCEEDED;
 }
 
