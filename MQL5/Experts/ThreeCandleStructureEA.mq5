@@ -249,7 +249,7 @@ bool BuildAnnualAnchor()
 {
    MqlRates d1[];
    datetime annualStart = TimeCurrent() - 365 * 86400;
-   datetime historyStart = D'1970.01.01 00:00';
+   datetime historyStart = annualStart - 365 * 86400; // include one year before the annual-high window
    if(!LoadRates(PERIOD_D1,historyStart,d1)) return false;
    ExcludeFormingBar(PERIOD_D1,d1);
    if(ArraySize(d1)<10 || d1[0].time>annualStart+14*86400)
