@@ -578,7 +578,7 @@ bool FindNearestValidOB(const ENUM_TIMEFRAMES tf, const int direction,
          {
             found=true; bestDistance=distance; bestCandleTime=bars[candidate].time;
             best.valid=true; best.direction=direction; best.low=zl; best.high=zh;
-            best.candleTime=bars[candidate].time; best.breakoutTime=bars[j].time;
+            best.candleTime=bars[candidate].time; best.breakoutTime=bars[j].time+PeriodSeconds(tf);
             best.timeframe=tf;
          }
       }
@@ -646,7 +646,7 @@ bool FindNearestValidOB(const ENUM_TIMEFRAMES tf, const int direction,
                {
                   best.valid=true; best.direction=direction; best.low=zl; best.high=zh;
                   best.candleTime=bars[candidate].time;
-                  best.breakoutTime=lowerConfirm.time; best.timeframe=tf;
+                  best.breakoutTime=lowerConfirm.time+PeriodSeconds(lower); best.timeframe=tf;
                   found=true;
                }
             }
@@ -879,7 +879,8 @@ bool BuildRouteSignal(const int route, const ENUM_TIMEFRAMES trendTF,
    MqlRates pattern;
    datetime patternTime=0;
    if(!GetEntryPattern(entryTF,dir,entryOB,pattern,patternTime)) return false;
-   if(confirmation.time > patternTime) return false;
+   datetime confirmationClosedAt=confirmation.time+PeriodSeconds(confirmTF);
+   if(confirmationClosedAt > patternTime) return false;
 
    // Pattern must overlap the complete entry-timeframe OB range.
    if(!TouchesOB(pattern,entryOB)) return false;
