@@ -1170,6 +1170,8 @@ bool IsNewBar(const ENUM_TIMEFRAMES tf, datetime &lastBar)
    return true;
 }
 
+bool WarmUpRequiredTimeframes();
+
 int OnInit()
 {
    if(StringFind(_Symbol,"XAUUSD")<0)
