@@ -305,7 +305,8 @@ bool BuildStructure(const ENUM_TIMEFRAMES tf, SStructure &s, MqlRates &bars[])
          {
             structureConfirmed=true;
             correctionExtreme=1.0e100;
-            int start=IndexAtOrAfter(bars,swingHighTime);
+            datetime correctionStart=(swingHighTime==g_anchor.highTime ? g_anchor.highTime+PeriodSeconds(PERIOD_D1) : swingHighTime);
+            int start=IndexAtOrAfter(bars,correctionStart);
             for(int k=MathMax(0,start);k<=i;k++)
                correctionExtreme=MathMin(correctionExtreme,bars[k].low);
             trackingCorrection=true;
