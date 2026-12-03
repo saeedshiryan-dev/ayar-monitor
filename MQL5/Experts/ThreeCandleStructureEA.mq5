@@ -106,7 +106,7 @@ bool InsideBar(const MqlRates &bars[], const int i)
    return (bars[i].high <= bars[i-1].high && bars[i].low >= bars[i-1].low);
 }
 
-bool LoadRates(const ENUM_TIMEFRAMES tf, const datetime fromTime, MqlRates &bars[], const int minBars=10)
+bool LoadRates(const ENUM_TIMEFRAMES tf, const datetime fromTime, MqlRates &bars[], const int minBars=1)
 {
    int capacity=InpHistoryBars;
    if(capacity<minBars) capacity=minBars;
@@ -306,7 +306,7 @@ bool BuildStructure(const ENUM_TIMEFRAMES tf, SStructure &s, MqlRates &bars[])
    if(!LoadRates(tf,g_anchor.highTime,bars)) return false;
    ExcludeFormingBar(tf,bars);
    int n=ArraySize(bars);
-   if(n<10) return false;
+   if(n<2) return false;
 
    double highAt[],lowAt[];
    datetime highTimeAt[],highKnownAt[],lowTimeAt[],lowKnownAt[];
@@ -525,7 +525,7 @@ bool HasStructureBreakSince(const ENUM_TIMEFRAMES tf, const int direction,
    MqlRates bars[];
    if(!LoadRates(tf,g_anchor.highTime,bars)) return false;
    ExcludeFormingBar(tf,bars);
-   if(ArraySize(bars)<10) return false;
+   if(ArraySize(bars)<2) return false;
 
    double highAt[],lowAt[];
    datetime highTimeAt[],highKnownAt[],lowTimeAt[],lowKnownAt[];
@@ -887,13 +887,22 @@ double NormalizeVolume(double volume)
    return NormalizeDouble(volume,digits);
 }
 
-bool ExactPartialSplitsAvailable(const double volume)
+double NormalizePartialVolume(double volume)
 {
-   double first=NormalizeVolume(volume*0.50);
-   double second=NormalizeVolume(volume*0.175);
-   double tolerance=SymbolInfoDouble(_Symbol,SYMBOL_VOLUME_STEP)*0.0001;
-   return (MathAbs(first-volume*0.50)<=tolerance &&
-           MathAbs(second-volume*0.175)<=tolerance);
+   double step=SymbolInfoDouble(_Symbol,SYMBOL_VOLUME_STEP);
+   double minv=SymbolInfoDouble(_Symbol,SYMBOL_VOLUME_MIN);
+   double maxv=SymbolInfoDouble(_Symbol,SYMBOL_VOLUME_MAX);
+   if(step<=0.0) return 0.0;
+
+   // Round to the nearest broker-supported step, rather than always rounding down.
+   volume=MathRound(volume/step)*step;
+   volume=MathMin(volume,maxv);
+   if(volume<minv) return 0.0;
+
+   int digits=2;
+   if(step<0.01) digits=3;
+   if(step<0.001) digits=4;
+   return NormalizeDouble(volume,digits);
 }
 
 bool HasOpenPositionForThisEA()
@@ -1000,7 +1009,7 @@ bool BuildRouteSignal(const int route, const ENUM_TIMEFRAMES trendTF,
 
    double lots=NormalizeVolume(InpLots);
    if(lots<=0.0) return false;
-   if(InpStrictPartialVolumeSplits && !ExactPartialSplitsAvailable(lots)) return false;
+   // Partial exits are rounded to the symbol's volume step; TP3 closes the full remainder.
 
    g_trade.SetExpertMagicNumber(InpMagic);
    g_trade.SetDeviationInPoints(InpDeviationPoints);
@@ -1067,7 +1076,7 @@ void RemovePositionState(const int index)
 
 bool ClosePartialByTicket(const ulong ticket,const double volume)
 {
-   double v=NormalizeVolume(volume);
+   double v=NormalizePartialVolume(volume);
    if(v<=0.0 || !PositionSelectByTicket(ticket)) return false;
 
    double currentVolume=PositionGetDouble(POSITION_VOLUME);
@@ -1200,13 +1209,7 @@ int OnInit()
    if(AccountInfoInteger(ACCOUNT_MARGIN_MODE)!=ACCOUNT_MARGIN_MODE_RETAIL_HEDGING)
       Log("INFO: netting account detected; partial exits use opposite deals and independent simultaneous same-symbol positions remain unavailable.");
 
-   if(!ExactPartialSplitsAvailable(NormalizeVolume(InpLots)))
-   {
-      if(InpStrictPartialVolumeSplits)
-         Log("ENTRY BLOCKED until InpLots and symbol volume step allow exact 50%, 17.5% and 32.5% exits.");
-      else
-         Log("WARNING: strict split check is disabled; broker volume rounding can make staged exits differ from the strategy percentages.");
-   }
+   Log("INFO: partial exits are rounded to the nearest symbol volume step; TP3 closes the remaining position volume.");
 
    Log("EA v100.200 initialized. M30 confirmation path is excluded.");
    return INIT_SUCCEEDED;
