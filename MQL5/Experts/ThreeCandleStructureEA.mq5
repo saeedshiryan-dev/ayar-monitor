@@ -937,6 +937,7 @@ bool BuildRouteSignal(const int route, const ENUM_TIMEFRAMES trendTF,
 
    double lots=NormalizeVolume(InpLots);
    if(lots<=0.0) return false;
+   if(InpStrictPartialVolumeSplits && !ExactPartialSplitsAvailable(lots)) return false;
 
    g_trade.SetExpertMagicNumber(InpMagic);
    g_trade.SetDeviationInPoints(InpDeviationPoints);
