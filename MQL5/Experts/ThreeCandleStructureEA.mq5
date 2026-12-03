@@ -12,7 +12,7 @@
 input double InpLots = 0.10;                 // Fixed volume; user-adjustable execution setting
 input ulong  InpMagic = 3122026;
 input int    InpDeviationPoints = 30;
-input int    InpHistoryBars = 150000;
+input int    InpHistoryBars = 150000; // enough for a year of M5 history plus daily anchor data
 input double InpGoldPip = 0.01;              // XAUUSD: 1 pip = $0.01
 input int    InpStopBufferPips = 10;         // Approved: 10 pips = $0.10
 input bool   InpEnableDailyPath = true;      // D1 -> H4 -> H1
