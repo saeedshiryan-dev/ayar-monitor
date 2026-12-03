@@ -258,6 +258,11 @@ bool BuildAnnualAnchor()
    return true;
 }
 
+int IndexAtOrAfter(const MqlRates &bars[], const datetime t);
+void BuildPivotTrack(const MqlRates &bars[],
+                     double &highAt[], datetime &highTimeAt[], datetime &highKnownAt[],
+                     double &lowAt[], datetime &lowTimeAt[], datetime &lowKnownAt[]);
+
 bool BuildStructure(const ENUM_TIMEFRAMES tf, SStructure &s, MqlRates &bars[])
 {
    s.ready=false;
