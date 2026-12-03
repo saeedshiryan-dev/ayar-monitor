@@ -434,7 +434,7 @@ bool FindNearestValidOB(const ENUM_TIMEFRAMES tf, const int direction,
 
          double zl=bars[candidate].low, zh=bars[candidate].high;
          bool invalid=false;
-         for(int k=j+1;k<ArraySize(bars);k++)
+         for(int k=candidate+1;k<ArraySize(bars);k++)
             if(bars[k].close<zl) { invalid=true; break; }
          if(invalid || currentPrice<zl) continue;
 
@@ -463,7 +463,7 @@ bool FindNearestValidOB(const ENUM_TIMEFRAMES tf, const int direction,
 
          double zl=bars[candidate].low, zh=bars[candidate].high;
          bool invalid=false;
-         for(int k=j+1;k<ArraySize(bars);k++)
+         for(int k=candidate+1;k<ArraySize(bars);k++)
             if(bars[k].close>zh) { invalid=true; break; }
          if(invalid || currentPrice>zh) continue;
 
