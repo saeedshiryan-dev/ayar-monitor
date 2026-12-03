@@ -1013,7 +1013,8 @@ void ManagePositions()
       {
          if(ClosePartialByTicket(st.ticket,st.initialVolume*0.50))
          {
-            // POSITION_PRICE_OPEN is the actual deal fill (Ask for buy), so the spread is already embedded.\n            double be=open;
+            // POSITION_PRICE_OPEN is the actual deal fill (Ask for buy), so the spread is already embedded.
+            double be=open;
             g_trade.PositionModify(st.ticket,be,currentTP);
             g_positions[i].stage=1;
          }
@@ -1022,7 +1023,8 @@ void ManagePositions()
       {
          if(ClosePartialByTicket(st.ticket,st.initialVolume*0.50))
          {
-            // POSITION_PRICE_OPEN is the actual deal fill (Bid for sell), so the spread is already embedded.\n            double be=open;
+            // POSITION_PRICE_OPEN is the actual deal fill (Bid for sell), so the spread is already embedded.
+            double be=open;
             g_trade.PositionModify(st.ticket,be,currentTP);
             g_positions[i].stage=1;
          }
