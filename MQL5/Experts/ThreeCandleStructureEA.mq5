@@ -85,6 +85,15 @@ void Log(const string msg)
    if(InpLogEvents) Print("[ThreeCandleEA] ", msg);
 }
 
+void ExcludeFormingBar(const ENUM_TIMEFRAMES tf, MqlRates &bars[])
+{
+   int n=ArraySize(bars);
+   if(n<2) return;
+   datetime forming=iTime(_Symbol,tf,0);
+   if(forming>0 && bars[n-1].time==forming)
+      ArrayResize(bars,n-1);
+}
+
 bool Bull(const MqlRates &b) { return b.close > b.open; }
 bool Bear(const MqlRates &b) { return b.close < b.open; }
 
@@ -211,6 +220,7 @@ bool BuildAnnualAnchor()
    datetime annualStart = TimeCurrent() - 365 * 86400;
    datetime historyStart = TimeCurrent() - 730 * 86400;
    if(!LoadRates(PERIOD_D1, historyStart, d1)) return false;
+   ExcludeFormingBar(PERIOD_D1,d1);
 
    int highIndex = -1;
    double annualHigh = -DBL_MAX;
@@ -253,6 +263,8 @@ bool BuildStructure(const ENUM_TIMEFRAMES tf, SStructure &s, MqlRates &bars[])
    s.ready = false;
    if(!g_anchor.ready) return false;
    if(!LoadRates(tf, g_anchor.lowTime, bars)) return false;
+   ExcludeFormingBar(tf,bars);
+   if(ArraySize(bars)<10) return false;
 
    s.swingHigh = g_anchor.high;
    s.swingHighTime = g_anchor.highTime;
@@ -396,192 +408,49 @@ ENUM_TIMEFRAMES LowerTimeframe(const ENUM_TIMEFRAMES tf)
 }
 
 bool HasStructureBreakSince(const ENUM_TIMEFRAMES tf, const int direction,
-                             const datetime since, SConfirm &confirm);
-
-bool FindNearestValidOB(const ENUM_TIMEFRAMES tf, const int direction,
-                        const double currentPrice, SOrderBlock &ob)
+                             const datetime since, SConfirm &confirm)
 {
-   SStructure st;
+   confirm.valid=false;
    MqlRates bars[];
-   ob.valid=false;
-   if(!BuildStructure(tf,st,bars)) return false;
+   if(!LoadRates(tf,g_anchor.lowTime,bars)) return false;
+   ExcludeFormingBar(tf,bars);
+   if(ArraySize(bars)<10) return false;
 
    double highAt[],lowAt[];
    datetime highTimeAt[],highKnownAt[],lowTimeAt[],lowKnownAt[];
    BuildPivotTrack(bars,highAt,highTimeAt,highKnownAt,lowAt,lowTimeAt,lowKnownAt);
 
-   double bestDistance=1.0e100;
-   datetime bestCandleTime=0;
-   SOrderBlock best;
-   bool found=false;
-
-   // Evaluate each confirmed structural break and the last opposing candle
-   // before that break. Select the OB with the smallest distance to price.
-   for(int j=1;j<ArraySize(bars);j++)
+   // Use only the structural level already known at the moment of the
+   // upper-timeframe OB touch; never use a pivot confirmed afterwards.
+   int startIndex=-1;
+   for(int i=0;i<ArraySize(bars);i++)
    {
-      if(direction==1)
-      {
-         double level=highAt[j-1];
-         datetime known=highKnownAt[j-1];
-         if(known<=0 || bars[j].time<=known) continue;
-         if(!(bars[j].close>level && bars[j-1].close<=level)) continue;
-
-         int knownIndex=IndexAtOrAfter(bars,known);
-         int candidate=-1;
-         for(int k=j-1;k>knownIndex;k--)
-            if(Bear(bars[k])) { candidate=k; break; }
-         if(candidate<0) continue;
-
-         double zl=bars[candidate].low, zh=bars[candidate].high;
-         bool invalid=false;
-         for(int k=candidate+1;k<ArraySize(bars);k++)
-            if(bars[k].close<zl) { invalid=true; break; }
-         if(invalid || currentPrice<zl) continue;
-
-         double distance=(currentPrice>zh?currentPrice-zh:0.0);
-         if(!found || distance<bestDistance ||
-            (MathAbs(distance-bestDistance)<_Point && bars[candidate].time>bestCandleTime))
-         {
-            found=true; bestDistance=distance; bestCandleTime=bars[candidate].time;
-            best.valid=true; best.direction=direction; best.low=zl; best.high=zh;
-            best.candleTime=bars[candidate].time; best.breakoutTime=bars[j].time;
-            best.timeframe=tf;
-         }
-      }
-      else
-      {
-         double level=lowAt[j-1];
-         datetime known=lowKnownAt[j-1];
-         if(known<=0 || bars[j].time<=known) continue;
-         if(!(bars[j].close<level && bars[j-1].close>=level)) continue;
-
-         int knownIndex=IndexAtOrAfter(bars,known);
-         int candidate=-1;
-         for(int k=j-1;k>knownIndex;k--)
-            if(Bull(bars[k])) { candidate=k; break; }
-         if(candidate<0) continue;
-
-         double zl=bars[candidate].low, zh=bars[candidate].high;
-         bool invalid=false;
-         for(int k=candidate+1;k<ArraySize(bars);k++)
-            if(bars[k].close>zh) { invalid=true; break; }
-         if(invalid || currentPrice>zh) continue;
-
-         double distance=(currentPrice<zl?zl-currentPrice:0.0);
-         if(!found || distance<bestDistance ||
-            (MathAbs(distance-bestDistance)<_Point && bars[candidate].time>bestCandleTime))
-         {
-            found=true; bestDistance=distance; bestCandleTime=bars[candidate].time;
-            best.valid=true; best.direction=direction; best.low=zl; best.high=zh;
-            best.candleTime=bars[candidate].time; best.breakoutTime=bars[j].time;
-            best.timeframe=tf;
-         }
-      }
+      if(bars[i].time<=since) startIndex=i;
+      else break;
    }
+   if(startIndex<1) return false;
 
-   // If the break is not visible on the OB timeframe, the strategy permits
-   // confirmation on one lower timeframe. This is not applied below M5.
-   if(!found)
+   double level=(direction==1?highAt[startIndex]:lowAt[startIndex]);
+   datetime known=(direction==1?highKnownAt[startIndex]:lowKnownAt[startIndex]);
+   if(known<=0 || known>since) return false;
+
+   for(int i=startIndex+1;i<ArraySize(bars);i++)
    {
-      ENUM_TIMEFRAMES lower=LowerTimeframe(tf);
-      if(lower!=PERIOD_CURRENT)
+      if(bars[i].time<=since) continue;
+      if(direction==1 && bars[i].close>level)
       {
-         int pivotIndex=-1;
-         datetime pivotKnown=(direction==1?highKnownAt[ArraySize(bars)-1]
-                                           :lowKnownAt[ArraySize(bars)-1]);
-         pivotIndex=IndexAtOrAfter(bars,pivotKnown);
-         int candidate=-1;
-         for(int k=ArraySize(bars)-1;k>pivotIndex;k--)
-         {
-            if(direction==1 && Bear(bars[k])) { candidate=k; break; }
-            if(direction==-1 && Bull(bars[k])) { candidate=k; break; }
-         }
-         if(candidate>=0)
-         {
-            SConfirm lowerConfirm;
-            if(HasStructureBreakSince(lower,direction,bars[candidate].time,lowerConfirm))
-            {
-               double zl=bars[candidate].low, zh=bars[candidate].high;
-               bool invalid=false;
-               for(int k=candidate+1;k<ArraySize(bars);k++)
-               {
-                  if(direction==1 && bars[k].close<zl) invalid=true;
-                  if(direction==-1 && bars[k].close>zh) invalid=true;
-               }
-               if(!invalid && (direction==1?currentPrice>=zl:currentPrice<=zh))
-               {
-                  best.valid=true; best.direction=direction; best.low=zl; best.high=zh;
-                  best.candleTime=bars[candidate].time;
-                  best.breakoutTime=lowerConfirm.time; best.timeframe=tf;
-                  found=true;
-               }
-            }
-         }
-      }
-   }
-
-   if(found) ob=best;
-   return found;
-}
-
-bool TouchesOB(const MqlRates &bar, const SOrderBlock &ob)
-{
-   return (bar.high >= ob.low && bar.low <= ob.high);
-}
-
-// Latest distinct re-touch event of an upper-timeframe OB.
-datetime LatestOBTouch(const SOrderBlock &ob)
-{
-   MqlRates bars[];
-   if(!LoadRates(ob.timeframe, ob.breakoutTime, bars)) return 0;
-   datetime latest = 0;
-   for(int i=1; i<ArraySize(bars); i++)
-   {
-      if(bars[i].time <= ob.breakoutTime) continue;
-      if(TouchesOB(bars[i], ob) && !TouchesOB(bars[i-1], ob))
-         latest = bars[i].time;
-   }
-
-   double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID);
-   double ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
-   double px = (ob.direction == 1 ? bid : ask);
-   if(px >= ob.low && px <= ob.high)
-   {
-      datetime currentBar = iTime(_Symbol, ob.timeframe, 0);
-      if(currentBar > latest) latest = currentBar;
-   }
-   return latest;
-}
-
-bool HasStructureBreakSince(const ENUM_TIMEFRAMES tf, const int direction,
-                             const datetime since, SConfirm &confirm)
-{
-   confirm.valid = false;
-   SStructure st;
-   MqlRates bars[];
-   if(!BuildStructure(tf, st, bars)) return false;
-
-   double level = (direction == 1 ? st.swingHigh : st.swingLow);
-   datetime pivotTime = (direction == 1 ? st.swingHighTime : st.swingLowTime);
-   if(pivotTime >= since) return false;
-
-   for(int i=0; i<ArraySize(bars); i++)
-   {
-      if(bars[i].time <= since) continue;
-      if(direction == 1 && bars[i].close > level)
-      {
-         confirm.valid = true;
-         confirm.time = bars[i].time;
-         confirm.low = bars[i].low;
-         confirm.high = bars[i].high;
+         confirm.valid=true;
+         confirm.time=bars[i].time;
+         confirm.low=bars[i].low;
+         confirm.high=bars[i].high;
          return true;
       }
-      if(direction == -1 && bars[i].close < level)
+      if(direction==-1 && bars[i].close<level)
       {
-         confirm.valid = true;
-         confirm.time = bars[i].time;
-         confirm.low = bars[i].low;
-         confirm.high = bars[i].high;
+         confirm.valid=true;
+         confirm.time=bars[i].time;
+         confirm.low=bars[i].low;
+         confirm.high=bars[i].high;
          return true;
       }
    }
