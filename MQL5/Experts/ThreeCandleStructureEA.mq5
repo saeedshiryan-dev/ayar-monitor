@@ -607,7 +607,7 @@ bool FindNearestValidOB(const ENUM_TIMEFRAMES tf, const int direction,
          {
             found=true; bestDistance=distance; bestCandleTime=bars[candidate].time;
             best.valid=true; best.direction=direction; best.low=zl; best.high=zh;
-            best.candleTime=bars[candidate].time; best.breakoutTime=bars[j].time;
+            best.candleTime=bars[candidate].time; best.breakoutTime=bars[j].time+PeriodSeconds(tf);
             best.timeframe=tf;
          }
       }
