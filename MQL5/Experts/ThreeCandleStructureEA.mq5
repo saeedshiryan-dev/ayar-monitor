@@ -4,7 +4,7 @@
 //| Based only on the approved Three-Candle strategy documents.       |
 //+------------------------------------------------------------------+
 #property strict
-#property version   "0.200"
+#property version   "001.200"
 #property description "Three-Candle Structure EA for XAUUSD. See implementation notes in the repository."
 
 #include <Trade/Trade.mqh>
