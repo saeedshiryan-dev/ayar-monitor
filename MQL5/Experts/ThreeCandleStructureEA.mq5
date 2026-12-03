@@ -12,7 +12,7 @@
 input double InpLots = 0.10;                 // Fixed volume; user-adjustable execution setting
 input ulong  InpMagic = 3122026;
 input int    InpDeviationPoints = 30;
-input int    InpHistoryBars = 100000;
+input int    InpHistoryBars = 150000;
 input double InpGoldPip = 0.01;              // XAUUSD: 1 pip = $0.01
 input int    InpStopBufferPips = 10;         // Approved: 10 pips = $0.10
 input bool   InpEnableDailyPath = true;      // D1 -> H4 -> H1
@@ -208,14 +208,15 @@ bool FindLastConfirmedHigh(const MqlRates &bars[], const int endIndex,
 bool BuildAnnualAnchor()
 {
    MqlRates d1[];
-   datetime fromTime = TimeCurrent() - 365 * 86400;
-   if(!LoadRates(PERIOD_D1, fromTime, d1)) return false;
+   datetime annualStart = TimeCurrent() - 365 * 86400;
+   datetime historyStart = TimeCurrent() - 730 * 86400;
+   if(!LoadRates(PERIOD_D1, historyStart, d1)) return false;
 
    int highIndex = -1;
    double annualHigh = -DBL_MAX;
    for(int i=0; i<ArraySize(d1); i++)
    {
-      if(d1[i].time < fromTime) continue;
+      if(d1[i].time < annualStart) continue;
       if(d1[i].high > annualHigh)
       {
          annualHigh = d1[i].high;
@@ -821,6 +822,7 @@ bool BuildRouteSignal(const int route, const ENUM_TIMEFRAMES trendTF,
 
    double lots=NormalizeVolume(InpLots);
    if(lots<=0.0) return false;
+   double spreadAtEntry=SymbolInfoDouble(_Symbol,SYMBOL_ASK)-SymbolInfoDouble(_Symbol,SYMBOL_BID);
 
    g_trade.SetExpertMagicNumber(InpMagic);
    g_trade.SetDeviationInPoints(InpDeviationPoints);
@@ -858,7 +860,7 @@ bool BuildRouteSignal(const int route, const ENUM_TIMEFRAMES trendTF,
       state.tp1=tp1;
       state.tp2=tp2;
       state.tp3=tp3;
-      state.entrySpread=SymbolInfoDouble(_Symbol,SYMBOL_ASK)-SymbolInfoDouble(_Symbol,SYMBOL_BID);
+      state.entrySpread=spreadAtEntry;
       state.stage=0;
       int n=ArraySize(g_positions);
       ArrayResize(g_positions,n+1);
