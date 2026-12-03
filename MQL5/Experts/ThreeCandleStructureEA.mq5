@@ -550,6 +550,7 @@ bool FindNearestValidOB(const ENUM_TIMEFRAMES tf, const int direction,
    // Evaluate confirmed structural breaks and choose the closest valid OB.
    for(int j=1;j<ArraySize(bars);j++)
    {
+      if(bars[j].time<g_anchor.highTime+PeriodSeconds(PERIOD_D1)) continue;
       if(direction==1)
       {
          double level=highAt[j-1];
@@ -619,6 +620,8 @@ bool FindNearestValidOB(const ENUM_TIMEFRAMES tf, const int direction,
          datetime pivotKnown=(direction==1?highKnownAt[ArraySize(bars)-1]
                                            :lowKnownAt[ArraySize(bars)-1]);
          int pivotIndex=IndexAtOrAfter(bars,pivotKnown);
+         int afterAnchorIndex=IndexAtOrAfter(bars,g_anchor.highTime+PeriodSeconds(PERIOD_D1));
+         if(afterAnchorIndex>pivotIndex) pivotIndex=afterAnchorIndex;
          int candidate=-1;
          for(int k=ArraySize(bars)-1;k>pivotIndex;k--)
          {
