@@ -110,17 +110,17 @@ void ProcessBull(const MqlRates &r[],int i,SEngine &s)
 {
    const MqlRates x=r[i];
    // Maintain the active high reference while the bullish impulse develops.
+   bool newHighRef=false;
    if(!s.referenceHigh.valid || (Bull(x) && x.high>=s.referenceHigh.price))
-   {
-      SetLevel(s.referenceHigh,x.high,x.time);
-      if(!s.protectedLow.valid)SetLevel(s.correctionExtreme,x.low,x.time);
-   }
+   { SetLevel(s.referenceHigh,x.high,x.time);newHighRef=true; }
    else if(Bear(x) && x.high>s.referenceHigh.price)
+   { SetLevel(s.referenceHigh,x.high,x.time);newHighRef=true; }
+   if(newHighRef)
    {
-      SetLevel(s.referenceHigh,x.high,x.time);
+      SetLevel(s.correctionExtreme,x.low,x.time);
+      ResetChain(s);
    }
-
-   TrackCorrection(s,x);
+   else TrackCorrection(s,x);
 
    // Initial protected low: only a CLOSE above the reference high confirms it.
    if(!s.protectedLow.valid && s.referenceHigh.valid && x.close>s.referenceHigh.price)
@@ -173,15 +173,17 @@ void ProcessBull(const MqlRates &r[],int i,SEngine &s)
 void ProcessBear(const MqlRates &r[],int i,SEngine &s)
 {
    const MqlRates x=r[i];
+   bool newLowRef=false;
    if(!s.referenceLow.valid || (Bear(x) && x.low<=s.referenceLow.price))
-   {
-      SetLevel(s.referenceLow,x.low,x.time);
-      if(!s.protectedHigh.valid)SetLevel(s.correctionExtreme,x.high,x.time);
-   }
+   { SetLevel(s.referenceLow,x.low,x.time);newLowRef=true; }
    else if(Bull(x) && x.low<s.referenceLow.price)
-      SetLevel(s.referenceLow,x.low,x.time);
-
-   TrackCorrection(s,x);
+   { SetLevel(s.referenceLow,x.low,x.time);newLowRef=true; }
+   if(newLowRef)
+   {
+      SetLevel(s.correctionExtreme,x.high,x.time);
+      ResetChain(s);
+   }
+   else TrackCorrection(s,x);
 
    if(!s.protectedHigh.valid && s.referenceLow.valid && x.close<s.referenceLow.price)
    {
@@ -214,9 +216,14 @@ void ProcessBear(const MqlRates &r[],int i,SEngine &s)
       SetLevel(s.protectedHigh,x.high,x.time);
    }
 
-   if(Bear(x) && (!s.referenceLow.valid || x.low<=s.referenceLow.price))
-      SetLevel(s.referenceLow,x.low,x.time);
-   if(CountThree(r,i,s))
+   bool newHighAfterBreak=(Bull(x) && (!s.referenceHigh.valid || x.high>=s.referenceHigh.price));
+   if(newHighAfterBreak)
+   {
+      SetLevel(s.referenceHigh,x.high,x.time);
+      SetLevel(s.correctionExtreme,x.low,x.time);
+      ResetChain(s);
+   }
+   if(!newHighAfterBreak && CountThree(r,i,s))
    {
       SetLevel(s.protectedLow,s.referenceLow.price,s.referenceLow.time);
       s.threeCandleConfirmed=true;
