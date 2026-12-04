@@ -225,10 +225,22 @@ void AnalyzeStructure(const ENUM_TIMEFRAMES tf,const MqlRates &r[],int n,const S
       while(cursor<ArraySize(c) && c[cursor].confirm_index<=i)
       {
          SCandidate p=c[cursor];
-         if(s.direction>0 && !p.high)
-         { correctionExtreme=p.price;correctionTime=p.pivot_time;tracking=true; }
-         else if(s.direction<0 && p.high)
-         { correctionExtreme=p.price;correctionTime=p.pivot_time;tracking=true; }
+         if(s.direction>0)
+         {
+            if(!p.high)
+            { correctionExtreme=p.price;correctionTime=p.pivot_time;tracking=true; }
+            else if(!s.continuation_confirmed)
+            { s.protected_high=p.price;s.high_time=p.pivot_time;s.have_high=true;
+              s.continuation_confirmed=true;lastChange=p.confirm_time; }
+         }
+         else
+         {
+            if(p.high)
+            { correctionExtreme=p.price;correctionTime=p.pivot_time;tracking=true; }
+            else if(!s.continuation_confirmed)
+            { s.protected_low=p.price;s.low_time=p.pivot_time;s.have_low=true;
+              s.continuation_confirmed=true;lastChange=p.confirm_time; }
+         }
          cursor++;
       }
 
@@ -246,13 +258,6 @@ void AnalyzeStructure(const ENUM_TIMEFRAMES tf,const MqlRates &r[],int n,const S
             tracking=false;
          }
          // The current completed 3-candle high process confirms the new protected high.
-         while(cursor<ArraySize(c) && c[cursor].confirm_index<=i)
-         {
-            SCandidate p=c[cursor];
-            if(p.high && !s.continuation_confirmed)
-            { s.protected_high=p.price;s.high_time=p.pivot_time;s.continuation_confirmed=true;lastChange=p.confirm_time; }
-            cursor++;
-         }
          if(r[i].low<s.protected_low)
          {
             if(s.continuation_confirmed && r[i].close<s.protected_low)
@@ -273,13 +278,6 @@ void AnalyzeStructure(const ENUM_TIMEFRAMES tf,const MqlRates &r[],int n,const S
             if(tracking && correctionExtreme>-DBL_MAX)
             { s.protected_high=correctionExtreme;s.high_time=correctionTime;s.have_high=true; }
             s.continuation_confirmed=false;lastChange=r[i].time+PeriodSeconds(tf);tracking=false;
-         }
-         while(cursor<ArraySize(c) && c[cursor].confirm_index<=i)
-         {
-            SCandidate p=c[cursor];
-            if(!p.high && !s.continuation_confirmed)
-            { s.protected_low=p.price;s.low_time=p.pivot_time;s.continuation_confirmed=true;lastChange=p.confirm_time; }
-            cursor++;
          }
          if(r[i].high>s.protected_high)
          {
