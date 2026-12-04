@@ -66,16 +66,16 @@ void DeleteAnalyzerObjects()
    }
 }
 
-datetime GetLevelEndTime(const MqlRates &rates[],const int copied,const SPivot &p)
+datetime GetLevelEndTime(const ENUM_TIMEFRAMES tf,const MqlRates &rates[],const int copied,const SPivot &p)
 {
    // A structural level remains active until a candle CLOSES beyond it.
    // Wick-only penetration does not terminate the line.
    for(int i=p.confirmIndex+1;i<copied;i++)
    {
-      if(p.isHigh && rates[i].close>p.price) return rates[i].time;
-      if(!p.isHigh && rates[i].close<p.price) return rates[i].time;
+      if(p.isHigh && rates[i].close>p.price) return rates[i].time+PeriodSeconds(tf);
+      if(!p.isHigh && rates[i].close<p.price) return rates[i].time+PeriodSeconds(tf);
    }
-   return rates[copied-1].time;
+   return rates[copied-1].time+PeriodSeconds(tf);
 }
 
 void DrawPivot(const ENUM_TIMEFRAMES tf,const SPivot &p,const datetime endTime)
@@ -130,7 +130,7 @@ void DrawRecentPivots(const ENUM_TIMEFRAMES tf,const MqlRates &rates[],
          lowsLeft--;
       }
 
-      DrawPivot(tf,pivots[i],GetLevelEndTime(rates,copied,pivots[i]));
+      DrawPivot(tf,pivots[i],GetLevelEndTime(tf,rates,copied,pivots[i]));
       if(highsLeft<=0 && lowsLeft<=0) break;
    }
 }
@@ -183,6 +183,10 @@ void DrawProtectedSegments(const ENUM_TIMEFRAMES tf,const SProtectedSegment &seg
 
 // Confirm a pivot only after three qualifying wick-break candles have closed.
 // Inside bars are ignored, and the reference extreme resets when extended.
+bool BuildProtectedSegments(const ENUM_TIMEFRAMES tf,const MqlRates &rates[],const int copied,
+                            const SPivot &pivots[],SProtectedSegment &segments[],
+                            int &currentDirection,double &currentProtected);
+
 void AnalyzeTimeframe(const ENUM_TIMEFRAMES tf,const int requestedBars)
 {
    if(requestedBars<10) return;
@@ -234,7 +238,7 @@ void AnalyzeTimeframe(const ENUM_TIMEFRAMES tf,const int requestedBars)
             p.isHigh=true;
             p.price=rates[highRef].high;
             p.pivotTime=rates[highRef].time;
-            p.confirmedAt=rates[i].time;
+            p.confirmedAt=rates[i].time+PeriodSeconds(tf);
             p.confirmIndex=i;
             int n=ArraySize(pivots);
             ArrayResize(pivots,n+1);
@@ -265,7 +269,7 @@ void AnalyzeTimeframe(const ENUM_TIMEFRAMES tf,const int requestedBars)
             p.isHigh=false;
             p.price=rates[lowRef].low;
             p.pivotTime=rates[lowRef].time;
-            p.confirmedAt=rates[i].time;
+            p.confirmedAt=rates[i].time+PeriodSeconds(tf);
             p.confirmIndex=i;
             int n=ArraySize(pivots);
             ArrayResize(pivots,n+1);
@@ -294,7 +298,7 @@ void AnalyzeTimeframe(const ENUM_TIMEFRAMES tf,const int requestedBars)
       SProtectedSegment segments[];
       int currentDirection=0;
       double currentProtected=0.0;
-      if(BuildProtectedSegments(rates,copied,pivots,segments,
+      if(BuildProtectedSegments(tf,rates,copied,pivots,segments,
                                 currentDirection,currentProtected))
       {
          DrawProtectedSegments(tf,segments);
@@ -321,7 +325,7 @@ int IndexAtOrAfter(const MqlRates &rates[],const int copied,const datetime when)
    return -1;
 }
 
-bool BuildProtectedSegments(const MqlRates &rates[],const int copied,
+bool BuildProtectedSegments(const ENUM_TIMEFRAMES tf,const MqlRates &rates[],const int copied,
                             const SPivot &pivots[],SProtectedSegment &segments[],
                             int &currentDirection,double &currentProtected)
 {
@@ -363,7 +367,7 @@ bool BuildProtectedSegments(const MqlRates &rates[],const int copied,
    double correctionExtreme=DBL_MAX;
    bool trackingCorrection=true;
 
-   StartProtectedSegment(segments,direction,protectedLevel,rates[highIndex].time);
+   StartProtectedSegment(segments,direction,protectedLevel,rates[highIndex].time+PeriodSeconds(tf));
 
    int pivotCursor=0;
    while(pivotCursor<ArraySize(pivots) && pivots[pivotCursor].confirmIndex<=highIndex)
@@ -414,7 +418,7 @@ bool BuildProtectedSegments(const MqlRates &rates[],const int copied,
          {
             protectedLevel=correctionExtreme;
             trackingCorrection=false;
-            StartProtectedSegment(segments,direction,protectedLevel,rates[i].time);
+            StartProtectedSegment(segments,direction,protectedLevel,rates[i].time+PeriodSeconds(tf));
          }
 
          if(rates[i].low<protectedLevel)
@@ -426,12 +430,12 @@ bool BuildProtectedSegments(const MqlRates &rates[],const int copied,
                structureConfirmed=false;
                correctionExtreme=rates[i].high;
                trackingCorrection=true;
-               StartProtectedSegment(segments,direction,protectedLevel,rates[i].time);
+               StartProtectedSegment(segments,direction,protectedLevel,rates[i].time+PeriodSeconds(tf));
             }
             else
             {
                protectedLevel=rates[i].low;
-               StartProtectedSegment(segments,direction,protectedLevel,rates[i].time);
+               StartProtectedSegment(segments,direction,protectedLevel,rates[i].time+PeriodSeconds(tf));
             }
          }
       }
@@ -444,7 +448,7 @@ bool BuildProtectedSegments(const MqlRates &rates[],const int copied,
          {
             protectedLevel=correctionExtreme;
             trackingCorrection=false;
-            StartProtectedSegment(segments,direction,protectedLevel,rates[i].time);
+            StartProtectedSegment(segments,direction,protectedLevel,rates[i].time+PeriodSeconds(tf));
          }
 
          if(rates[i].high>protectedLevel)
@@ -456,19 +460,19 @@ bool BuildProtectedSegments(const MqlRates &rates[],const int copied,
                structureConfirmed=false;
                correctionExtreme=rates[i].low;
                trackingCorrection=true;
-               StartProtectedSegment(segments,direction,protectedLevel,rates[i].time);
+               StartProtectedSegment(segments,direction,protectedLevel,rates[i].time+PeriodSeconds(tf));
             }
             else
             {
                protectedLevel=rates[i].high;
-               StartProtectedSegment(segments,direction,protectedLevel,rates[i].time);
+               StartProtectedSegment(segments,direction,protectedLevel,rates[i].time+PeriodSeconds(tf));
             }
          }
       }
    }
 
    if(ArraySize(segments)>0)
-      segments[ArraySize(segments)-1].endTime=rates[copied-1].time;
+      segments[ArraySize(segments)-1].endTime=rates[copied-1].time+PeriodSeconds(tf);
 
    currentDirection=direction;
    currentProtected=protectedLevel;
