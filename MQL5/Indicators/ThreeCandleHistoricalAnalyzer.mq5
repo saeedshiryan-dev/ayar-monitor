@@ -4,7 +4,7 @@
 //| Analysis only: this indicator never sends trading orders.         |
 //+------------------------------------------------------------------+
 #property strict
-#property version   "001.010"
+#property version   "1.010"
 #property description "Displays confirmed three-candle levels and protected market structure on D1, H4 and H1."
 
 #property indicator_chart_window
