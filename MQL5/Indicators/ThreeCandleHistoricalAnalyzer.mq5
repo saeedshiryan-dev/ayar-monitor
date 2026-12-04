@@ -4,22 +4,24 @@
 //| Analysis only: this indicator never sends trading orders.         |
 //+------------------------------------------------------------------+
 #property strict
-#property version   "1.000"
-#property description "Visualizes confirmed three-candle swing levels from D1, H4 and H1 history."
+#property version   "001.010"
+#property description "Displays confirmed three-candle levels and protected market structure on D1, H4 and H1."
 
 #property indicator_chart_window
 #property indicator_buffers 0
 #property indicator_plots   0
 
 input int InpDailyHistoryBars = 450;       // Must be 300..600 daily bars
-input int InpH4HistoryBars    = 1800;      // Historical H4 context
-input int InpH1HistoryBars    = 3600;      // Historical H1 context
+input int InpH4HistoryBars    = 2300;      // About one year of H4 history
+input int InpH1HistoryBars    = 9000;      // About one year of H1 history
 input bool InpAnalyzeD1       = true;
 input bool InpAnalyzeH4       = true;
 input bool InpAnalyzeH1       = true;
 input bool InpDrawLevels      = true;
-input bool InpDrawPivotMarks  = true;
+input bool InpDrawPivotMarks  = false;    // Off by default to reduce chart clutter
 input bool InpDrawTrendState  = true;
+input int InpMaxLevelsPerSide = 3;         // Latest highs and lows per timeframe
+input int InpMaxTrendSegments = 4;         // Latest protected-level segments per timeframe
 input int InpRefreshSeconds   = 10;
 input int InpMaxObjects       = 2500;
 
@@ -34,6 +36,14 @@ struct SPivot
    datetime pivotTime;
    datetime confirmedAt;
    int confirmIndex;
+};
+
+struct SProtectedSegment
+{
+   int direction;
+   double level;
+   datetime startTime;
+   datetime endTime;
 };
 
 bool IsBull(const MqlRates &b) { return b.close>b.open; }
@@ -56,62 +66,118 @@ void DeleteAnalyzerObjects()
    }
 }
 
-void DrawPivot(const ENUM_TIMEFRAMES tf,const SPivot &p)
+datetime GetLevelEndTime(const MqlRates &rates[],const int copied,const SPivot &p)
+{
+   // A structural level remains active until a candle CLOSES beyond it.
+   // Wick-only penetration does not terminate the line.
+   for(int i=p.confirmIndex+1;i<copied;i++)
+   {
+      if(p.isHigh && rates[i].close>p.price) return rates[i].time;
+      if(!p.isHigh && rates[i].close<p.price) return rates[i].time;
+   }
+   return rates[copied-1].time;
+}
+
+void DrawPivot(const ENUM_TIMEFRAMES tf,const SPivot &p,const datetime endTime)
 {
    string tfName=EnumToString(tf);
    string key=PREFIX+tfName+"_"+(p.isHigh?"H_":"L_")+(string)p.pivotTime;
    color clr=(tf==PERIOD_D1?clrDodgerBlue:(tf==PERIOD_H4?clrOrange:clrMediumSeaGreen));
 
-   if(InpDrawPivotMarks)
+   if(InpDrawPivotMarks && ObjectFind(0,key+"_mark")<0)
    {
-      if(ObjectFind(0,key+"_mark")<0)
+      if(ObjectCreate(0,key+"_mark",OBJ_ARROW,0,p.pivotTime,p.price))
       {
-         if(ObjectCreate(0,key+"_mark",OBJ_ARROW,0,p.pivotTime,p.price))
-         {
-            ObjectSetInteger(0,key+"_mark",OBJPROP_ARROWCODE,p.isHigh?234:233);
-            ObjectSetInteger(0,key+"_mark",OBJPROP_COLOR,clr);
-            ObjectSetInteger(0,key+"_mark",OBJPROP_WIDTH,1);
-            ObjectSetInteger(0,key+"_mark",OBJPROP_SELECTABLE,false);
-            ObjectSetInteger(0,key+"_mark",OBJPROP_HIDDEN,true);
-         }
+         ObjectSetInteger(0,key+"_mark",OBJPROP_ARROWCODE,p.isHigh?234:233);
+         ObjectSetInteger(0,key+"_mark",OBJPROP_COLOR,clr);
+         ObjectSetInteger(0,key+"_mark",OBJPROP_WIDTH,1);
+         ObjectSetInteger(0,key+"_mark",OBJPROP_SELECTABLE,false);
+         ObjectSetInteger(0,key+"_mark",OBJPROP_HIDDEN,true);
       }
    }
 
-   if(InpDrawLevels)
+   if(InpDrawLevels && endTime>p.pivotTime)
    {
       string line=key+"_level";
-      if(ObjectFind(0,line)<0)
+      if(ObjectFind(0,line)<0 &&
+         ObjectCreate(0,line,OBJ_TREND,0,p.pivotTime,p.price,endTime,p.price))
       {
-         datetime t2=p.pivotTime+PeriodSeconds(tf);
-         if(ObjectCreate(0,line,OBJ_TREND,0,p.pivotTime,p.price,t2,p.price))
-         {
-            ObjectSetInteger(0,line,OBJPROP_RAY_RIGHT,true);
-            ObjectSetInteger(0,line,OBJPROP_COLOR,clr);
-            ObjectSetInteger(0,line,OBJPROP_STYLE,p.isHigh?STYLE_DASH:STYLE_DOT);
-            ObjectSetInteger(0,line,OBJPROP_WIDTH,1);
-            ObjectSetInteger(0,line,OBJPROP_SELECTABLE,false);
-            ObjectSetInteger(0,line,OBJPROP_HIDDEN,true);
-         }
+         ObjectSetInteger(0,line,OBJPROP_RAY_RIGHT,false);
+         ObjectSetInteger(0,line,OBJPROP_COLOR,clr);
+         ObjectSetInteger(0,line,OBJPROP_STYLE,p.isHigh?STYLE_DASH:STYLE_DOT);
+         ObjectSetInteger(0,line,OBJPROP_WIDTH,1);
+         ObjectSetInteger(0,line,OBJPROP_SELECTABLE,false);
+         ObjectSetInteger(0,line,OBJPROP_HIDDEN,true);
       }
    }
 }
 
-void DrawTrendSegment(const ENUM_TIMEFRAMES tf,const int direction,
-                      const datetime startTime,const datetime endTime,
-                      const double priceStart,const double priceEnd,const int segmentNo)
+void DrawRecentPivots(const ENUM_TIMEFRAMES tf,const MqlRates &rates[],
+                      const int copied,const SPivot &pivots[])
 {
-   if(!InpDrawTrendState || direction==0 || endTime<=startTime) return;
-   string key=PREFIX+EnumToString(tf)+"_TREND_"+(string)segmentNo;
-   color clr=(direction>0?clrLimeGreen:clrTomato);
-   if(ObjectFind(0,key)>=0) ObjectDelete(0,key);
-   if(ObjectCreate(0,key,OBJ_TREND,0,startTime,priceStart,endTime,priceEnd))
+   int highsLeft=InpMaxLevelsPerSide;
+   int lowsLeft=InpMaxLevelsPerSide;
+   for(int i=ArraySize(pivots)-1;i>=0;i--)
    {
-      ObjectSetInteger(0,key,OBJPROP_RAY_RIGHT,false);
-      ObjectSetInteger(0,key,OBJPROP_COLOR,clr);
-      ObjectSetInteger(0,key,OBJPROP_WIDTH,2);
-      ObjectSetInteger(0,key,OBJPROP_STYLE,STYLE_SOLID);
-      ObjectSetInteger(0,key,OBJPROP_SELECTABLE,false);
-      ObjectSetInteger(0,key,OBJPROP_HIDDEN,true);
+      if(pivots[i].isHigh)
+      {
+         if(highsLeft<=0) continue;
+         highsLeft--;
+      }
+      else
+      {
+         if(lowsLeft<=0) continue;
+         lowsLeft--;
+      }
+
+      DrawPivot(tf,pivots[i],GetLevelEndTime(rates,copied,pivots[i]));
+      if(highsLeft<=0 && lowsLeft<=0) break;
+   }
+}
+
+void StartProtectedSegment(SProtectedSegment &segments[],const int direction,
+                           const double level,const datetime startTime)
+{
+   int n=ArraySize(segments);
+   if(n>0)
+   {
+      if(segments[n-1].startTime==startTime)
+      {
+         segments[n-1].direction=direction;
+         segments[n-1].level=level;
+         return;
+      }
+      segments[n-1].endTime=startTime;
+   }
+
+   SProtectedSegment item;
+   item.direction=direction;
+   item.level=level;
+   item.startTime=startTime;
+   item.endTime=startTime;
+   ArrayResize(segments,n+1);
+   segments[n]=item;
+}
+
+void DrawProtectedSegments(const ENUM_TIMEFRAMES tf,const SProtectedSegment &segments[])
+{
+   int total=ArraySize(segments);
+   int first=MathMax(0,total-InpMaxTrendSegments);
+   for(int i=first;i<total;i++)
+   {
+      if(segments[i].endTime<=segments[i].startTime) continue;
+      string key=PREFIX+EnumToString(tf)+"_PROTECTED_"+(string)i;
+      color clr=(segments[i].direction>0?clrLimeGreen:clrTomato);
+      if(ObjectCreate(0,key,OBJ_TREND,0,segments[i].startTime,segments[i].level,
+                      segments[i].endTime,segments[i].level))
+      {
+         ObjectSetInteger(0,key,OBJPROP_RAY_RIGHT,false);
+         ObjectSetInteger(0,key,OBJPROP_COLOR,clr);
+         ObjectSetInteger(0,key,OBJPROP_WIDTH,2);
+         ObjectSetInteger(0,key,OBJPROP_STYLE,STYLE_SOLID);
+         ObjectSetInteger(0,key,OBJPROP_SELECTABLE,false);
+         ObjectSetInteger(0,key,OBJPROP_HIDDEN,true);
+      }
    }
 }
 
@@ -153,8 +219,9 @@ void AnalyzeTimeframe(const ENUM_TIMEFRAMES tf,const int requestedBars)
       {
          if(IsBull(rates[i])) highRef=i;
       }
-      else if(rates[i].high>rates[highRef].high)
+      else if(rates[i].high>rates[highRef].high && IsBear(rates[i]))
       {
+         // Higher wick + bearish close replaces the high reference candle.
          highRef=i;
          downCount=0;
       }
@@ -183,8 +250,9 @@ void AnalyzeTimeframe(const ENUM_TIMEFRAMES tf,const int requestedBars)
       {
          if(IsBear(rates[i])) lowRef=i;
       }
-      else if(rates[i].low<rates[lowRef].low)
+      else if(rates[i].low<rates[lowRef].low && IsBull(rates[i]))
       {
+         // Lower wick + bullish close replaces the low reference candle.
          lowRef=i;
          upCount=0;
       }
@@ -219,60 +287,192 @@ void AnalyzeTimeframe(const ENUM_TIMEFRAMES tf,const int requestedBars)
             pivots[b]=temp;
          }
 
-   int drawStart=MathMax(0,nP-InpMaxObjects);
-   for(int p=drawStart;p<nP;p++)
-      DrawPivot(tf,pivots[p]);
+   DrawRecentPivots(tf,rates,copied,pivots);
 
-   // Basic contextual trend visualization: after confirmed swing points
-   // become known, track closes breaking the latest known opposite pivot.
-   double lastHigh=0,lastLow=0;
-   datetime highKnown=0,lowKnown=0;
-   int direction=0,segment=0;
-   datetime segmentStart=0;
-   double segmentPrice=0;
+   if(InpDrawTrendState)
+   {
+      SProtectedSegment segments[];
+      int currentDirection=0;
+      double currentProtected=0.0;
+      if(BuildProtectedSegments(rates,copied,pivots,segments,
+                                currentDirection,currentProtected))
+      {
+         DrawProtectedSegments(tf,segments);
+         Print("[3CHA] ",EnumToString(tf),
+               " structural trend=",(currentDirection>0?"BULLISH":"BEARISH"),
+               " protected level=",DoubleToString(currentProtected,_Digits),
+               " segments=",ArraySize(segments));
+      }
+      else
+      {
+         Print("[3CHA] ",EnumToString(tf),
+               " protected trend not drawn: annual anchor or prior confirmed swing low unavailable.");
+      }
+   }
 
-   int pivotCursor=0;
+   Print("[3CHA] ",EnumToString(tf)," analyzed bars=",copied,
+         " confirmed pivots=",nP);
+}
+
+int IndexAtOrAfter(const MqlRates &rates[],const int copied,const datetime when)
+{
+   for(int i=0;i<copied;i++)
+      if(rates[i].time>=when) return i;
+   return -1;
+}
+
+bool BuildProtectedSegments(const MqlRates &rates[],const int copied,
+                            const SPivot &pivots[],SProtectedSegment &segments[],
+                            int &currentDirection,double &currentProtected)
+{
+   ArrayResize(segments,0);
+   currentDirection=0;
+   currentProtected=0.0;
+   if(copied<100) return false;
+
+   datetime annualStart=rates[copied-1].time-365*86400;
+   if(rates[0].time>annualStart+7*86400) return false;
+
+   int highIndex=-1;
+   double annualHigh=-DBL_MAX;
    for(int i=0;i<copied;i++)
    {
-      while(pivotCursor<nP && pivots[pivotCursor].confirmedAt<=rates[i].time)
+      if(rates[i].time<annualStart) continue;
+      if(rates[i].high>annualHigh)
       {
-         if(pivots[pivotCursor].isHigh)
+         annualHigh=rates[i].high;
+         highIndex=i;
+      }
+   }
+   if(highIndex<0) return false;
+
+   int anchorLow=-1;
+   for(int p=0;p<ArraySize(pivots);p++)
+   {
+      if(pivots[p].isHigh || pivots[p].confirmIndex>=highIndex) continue;
+      if(anchorLow<0 || pivots[p].confirmIndex>pivots[anchorLow].confirmIndex)
+         anchorLow=p;
+   }
+   if(anchorLow<0) return false;
+
+   int direction=1;
+   bool structureConfirmed=true;
+   double swingHigh=annualHigh;
+   double swingLow=pivots[anchorLow].price;
+   double protectedLevel=swingLow;
+   double correctionExtreme=DBL_MAX;
+   bool trackingCorrection=true;
+
+   StartProtectedSegment(segments,direction,protectedLevel,rates[highIndex].time);
+
+   int pivotCursor=0;
+   while(pivotCursor<ArraySize(pivots) && pivots[pivotCursor].confirmIndex<=highIndex)
+      pivotCursor++;
+
+   for(int i=highIndex+1;i<copied;i++)
+   {
+      while(pivotCursor<ArraySize(pivots) && pivots[pivotCursor].confirmIndex<=i)
+      {
+         SPivot p=pivots[pivotCursor];
+         if(p.isHigh)
          {
-            lastHigh=pivots[pivotCursor].price;
-            highKnown=pivots[pivotCursor].confirmedAt;
+            swingHigh=p.price;
+            if(direction==1)
+            {
+               structureConfirmed=true;
+               correctionExtreme=DBL_MAX;
+               int start=IndexAtOrAfter(rates,copied,p.pivotTime);
+               if(start<0) start=i;
+               for(int k=MathMax(0,start);k<=i;k++)
+                  correctionExtreme=MathMin(correctionExtreme,rates[k].low);
+               trackingCorrection=true;
+            }
          }
          else
          {
-            lastLow=pivots[pivotCursor].price;
-            lowKnown=pivots[pivotCursor].confirmedAt;
+            swingLow=p.price;
+            if(direction==-1)
+            {
+               structureConfirmed=true;
+               correctionExtreme=-DBL_MAX;
+               int start=IndexAtOrAfter(rates,copied,p.pivotTime);
+               if(start<0) start=i;
+               for(int k=MathMax(0,start);k<=i;k++)
+                  correctionExtreme=MathMax(correctionExtreme,rates[k].high);
+               trackingCorrection=true;
+            }
          }
          pivotCursor++;
       }
 
-      int nextDirection=direction;
-      if(lastHigh>0 && highKnown>0 && rates[i].close>lastHigh)
-         nextDirection=1;
-      else if(lastLow>0 && lowKnown>0 && rates[i].close<lastLow)
-         nextDirection=-1;
-
-      if(nextDirection!=direction && nextDirection!=0)
+      if(direction==1)
       {
-         if(direction!=0)
-            DrawTrendSegment(tf,direction,segmentStart,rates[i].time,
-                             segmentPrice,rates[i].close,segment);
-         direction=nextDirection;
-         segment++;
-         segmentStart=rates[i].time;
-         segmentPrice=rates[i].close;
+         if(trackingCorrection)
+            correctionExtreme=MathMin(correctionExtreme,rates[i].low);
+
+         if(trackingCorrection && rates[i].close>swingHigh)
+         {
+            protectedLevel=correctionExtreme;
+            trackingCorrection=false;
+            StartProtectedSegment(segments,direction,protectedLevel,rates[i].time);
+         }
+
+         if(rates[i].low<protectedLevel)
+         {
+            if(structureConfirmed && rates[i].close<protectedLevel)
+            {
+               direction=-1;
+               protectedLevel=swingHigh;
+               structureConfirmed=false;
+               correctionExtreme=rates[i].high;
+               trackingCorrection=true;
+               StartProtectedSegment(segments,direction,protectedLevel,rates[i].time);
+            }
+            else
+            {
+               protectedLevel=rates[i].low;
+               StartProtectedSegment(segments,direction,protectedLevel,rates[i].time);
+            }
+         }
+      }
+      else
+      {
+         if(trackingCorrection)
+            correctionExtreme=MathMax(correctionExtreme,rates[i].high);
+
+         if(trackingCorrection && rates[i].close<swingLow)
+         {
+            protectedLevel=correctionExtreme;
+            trackingCorrection=false;
+            StartProtectedSegment(segments,direction,protectedLevel,rates[i].time);
+         }
+
+         if(rates[i].high>protectedLevel)
+         {
+            if(structureConfirmed && rates[i].close>protectedLevel)
+            {
+               direction=1;
+               protectedLevel=swingLow;
+               structureConfirmed=false;
+               correctionExtreme=rates[i].low;
+               trackingCorrection=true;
+               StartProtectedSegment(segments,direction,protectedLevel,rates[i].time);
+            }
+            else
+            {
+               protectedLevel=rates[i].high;
+               StartProtectedSegment(segments,direction,protectedLevel,rates[i].time);
+            }
+         }
       }
    }
 
-   if(direction!=0 && segmentStart>0 && copied>0)
-      DrawTrendSegment(tf,direction,segmentStart,rates[copied-1].time,
-                       segmentPrice,rates[copied-1].close,segment);
+   if(ArraySize(segments)>0)
+      segments[ArraySize(segments)-1].endTime=rates[copied-1].time;
 
-   Print("[3CHA] ",EnumToString(tf)," analyzed bars=",copied,
-         " confirmed pivots=",nP);
+   currentDirection=direction;
+   currentProtected=protectedLevel;
+   return true;
 }
 
 void RefreshAnalysis()
@@ -285,9 +485,10 @@ void RefreshAnalysis()
 
 int OnInit()
 {
-   if(InpDailyHistoryBars<300 || InpDailyHistoryBars>600 || InpMaxObjects<1)
+   if(InpDailyHistoryBars<300 || InpDailyHistoryBars>600 ||
+      InpMaxObjects<1 || InpMaxLevelsPerSide<1 || InpMaxTrendSegments<1)
    {
-      Print("[3CHA] Daily history input must be between 300 and 600 bars, and MaxObjects must be positive.");
+      Print("[3CHA] Daily history must be 300..600 bars; object, level and trend limits must be positive.");
       return INIT_PARAMETERS_INCORRECT;
    }
    PREFIX=PREFIX+(string)ChartID()+"_";
