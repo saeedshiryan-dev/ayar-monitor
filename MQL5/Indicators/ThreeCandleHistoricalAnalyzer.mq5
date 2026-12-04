@@ -219,7 +219,8 @@ void AnalyzeTimeframe(const ENUM_TIMEFRAMES tf,const int requestedBars)
             pivots[b]=temp;
          }
 
-   for(int p=0;p<nP;p++)
+   int drawStart=MathMax(0,nP-InpMaxObjects);
+   for(int p=drawStart;p<nP;p++)
       DrawPivot(tf,pivots[p]);
 
    // Basic contextual trend visualization: after confirmed swing points
@@ -284,9 +285,9 @@ void RefreshAnalysis()
 
 int OnInit()
 {
-   if(InpDailyHistoryBars<300 || InpDailyHistoryBars>600)
+   if(InpDailyHistoryBars<300 || InpDailyHistoryBars>600 || InpMaxObjects<1)
    {
-      Print("[3CHA] Daily history input must be between 300 and 600 bars.");
+      Print("[3CHA] Daily history input must be between 300 and 600 bars, and MaxObjects must be positive.");
       return INIT_PARAMETERS_INCORRECT;
    }
    PREFIX=PREFIX+(string)ChartID()+"_";
