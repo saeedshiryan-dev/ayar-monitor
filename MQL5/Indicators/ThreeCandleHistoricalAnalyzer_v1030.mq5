@@ -68,19 +68,19 @@ void BuildPivots(const ENUM_TIMEFRAMES tf,const MqlRates &r[],int n,SPivot &out[
    int downCount=0,upCount=0;
    for(int i=0;i<n;i++)
    {
+      if(i==0 || IsInside(r,i)) continue;
+      bool newHighReference=false,newLowReference=false;
       if(IsBull(r[i]) && (highRef<0 || r[i].high>=r[highRef].high))
-      {highRef=i;downCount=0;}
+      {highRef=i;downCount=0;newHighReference=true;}
       else if(highRef>=0 && IsBear(r[i]) && r[i].high>r[highRef].high)
-      {highRef=i;downCount=0;}
+      {highRef=i;downCount=0;newHighReference=true;}
 
       if(IsBear(r[i]) && (lowRef<0 || r[i].low<=r[lowRef].low))
-      {lowRef=i;upCount=0;}
+      {lowRef=i;upCount=0;newLowReference=true;}
       else if(lowRef>=0 && IsBull(r[i]) && r[i].low<r[lowRef].low)
-      {lowRef=i;upCount=0;}
+      {lowRef=i;upCount=0;newLowReference=true;}
 
-      if(i==0 || IsInside(r,i)) continue;
-
-      if(highRef>=0)
+      if(highRef>=0 && !newHighReference)
       {
          if(r[i].low<r[i-1].low)
          {
@@ -94,7 +94,7 @@ void BuildPivots(const ENUM_TIMEFRAMES tf,const MqlRates &r[],int n,SPivot &out[
          }
          else if(!(IsBull(r[i]) && i==highRef)) downCount=0;
       }
-      if(lowRef>=0)
+      if(lowRef>=0 && !newLowReference)
       {
          if(r[i].high>r[i-1].high)
          {
