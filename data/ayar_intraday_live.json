@@ -1,64 +1,13 @@
 {
   "symbol": "عیار",
-  "source": "http://cdn.tsetmc.com/api/Trade/GetTrade/34144395039913458",
+  "source": "TSETMC GetTrade",
   "date": "20261205",
   "timezone": "Asia/Tehran",
-  "retrieved_at": "2026-12-05T17:45:42.471520+03:30",
-  "status": "incomplete",
-  "trade_count": 89574,
+  "retrieved_at": "2026-12-05T18:25:08.352787+03:30",
+  "status": "not_available",
+  "trade_count": 0,
   "candles_1h": [],
   "candles_4h": [],
   "note_fa": "کندل‌های موقت از endpoint معاملات زنده TSETMC؛ آمار نهایی روز نیست.",
-  "endpoint_errors": [
-    {
-      "url": "http://cdn10.tsetmc.com/api/Trade/GetTrade/34144395039913458",
-      "error": "503 Server Error: Service Unavailable for url: http://cdn10.tsetmc.com/api/Trade/GetTrade/34144395039913458"
-    },
-    {
-      "url": "https://cdn10.tsetmc.com/api/Trade/GetTrade/34144395039913458",
-      "error": "HTTPSConnectionPool(host='cdn10.tsetmc.com', port=443): Read timed out. (read timeout=8)"
-    },
-    {
-      "url": "http://cdn10.tsetmc.com/api/Trade/GetTradeHistory/34144395039913458/20261205/false",
-      "error": "503 Server Error: Service Unavailable for url: http://cdn10.tsetmc.com/api/Trade/GetTradeHistory/34144395039913458/20261205/false"
-    },
-    {
-      "url": "http://cdn10.tsetmc.com/api/Trade/GetTradeHistory/34144395039913458/20261205/true",
-      "error": "503 Server Error: Service Unavailable for url: http://cdn10.tsetmc.com/api/Trade/GetTradeHistory/34144395039913458/20261205/true"
-    },
-    {
-      "url": "https://cdn10.tsetmc.com/api/Trade/GetTradeHistory/34144395039913458/20261205/false",
-      "error": "HTTPSConnectionPool(host='cdn10.tsetmc.com', port=443): Max retries exceeded with url: /api/Trade/GetTradeHistory/34144395039913458/20261205/false (Caused by ProxyError('Unable to "
-    },
-    {
-      "url": "https://cdn10.tsetmc.com/api/Trade/GetTradeHistory/34144395039913458/20261205/true",
-      "error": "HTTPSConnectionPool(host='cdn10.tsetmc.com', port=443): Read timed out. (read timeout=8)"
-    }
-  ],
-  "source_url": "http://cdn.tsetmc.com/api/Trade/GetTrade/34144395039913458",
-  "quote_trade_count": 89714,
-  "quote_total_volume": 80895061,
-  "quote_retrieved_at": "2026-12-05T17:46:03.990426+03:30",
-  "quote_match_basis": "post_trade_download",
-  "quote_pre_trade": {
-    "count": 89670,
-    "volume": 80841647,
-    "retrieved_at": "2026-12-05T17:45:51.497239+03:30",
-    "basis": "pre_trade_download"
-  },
-  "quote_post_trade": {
-    "count": 89714,
-    "volume": 80895061,
-    "retrieved_at": "2026-12-05T17:46:03.990426+03:30",
-    "basis": "post_trade_download"
-  },
-  "quote_age_seconds": 0.0,
-  "observed_trade_count_delta": 140,
-  "observed_volume_delta": 149416,
-  "count_reconciled": false,
-  "volume_reconciled": false,
-  "count_reconciliation_status": "mismatch",
-  "volume_reconciliation_status": "mismatch",
-  "quality_note_fa": "فهرست معاملات با snapshot رسمی تابلو تطبیق کامل ندارد؛ کندل معتبر منتشر نمی‌شود.",
-  "reason": "تعداد یا حجم معاملات با snapshot رسمی تابلو تطبیق کامل ندارد؛ کندل معتبر منتشر نشد."
+  "reason": "بازار در وضعیت معاملات پیوسته نیست"
 }
