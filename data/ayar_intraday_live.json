@@ -3,20 +3,20 @@
   "source": "http://cdn.tsetmc.com/api/Trade/GetTrade/34144395039913458",
   "date": "20261206",
   "timezone": "Asia/Tehran",
-  "retrieved_at": "2026-12-06T15:19:33.817106+03:30",
+  "retrieved_at": "2026-12-06T16:09:03.941983+03:30",
   "status": "incomplete",
-  "trade_count": 60469,
+  "trade_count": 67904,
   "candles_1h": [],
   "candles_4h": [],
   "note_fa": "کندل‌های موقت از endpoint معاملات زنده TSETMC؛ آمار نهایی روز نیست.",
   "endpoint_errors": [
     {
       "url": "http://cdn10.tsetmc.com/api/Trade/GetTrade/34144395039913458",
-      "error": "503 Server Error: Service Unavailable for url: http://cdn10.tsetmc.com/api/Trade/GetTrade/34144395039913458"
+      "error": "HTTPConnectionPool(host='158.58.187.50', port=3128): Read timed out. (read timeout=15)"
     },
     {
       "url": "https://cdn10.tsetmc.com/api/Trade/GetTrade/34144395039913458",
-      "error": "HTTPSConnectionPool(host='cdn10.tsetmc.com', port=443): Max retries exceeded with url: /api/Trade/GetTrade/34144395039913458 (Caused by ProxyError('Unable to connect to proxy', OSE"
+      "error": "HTTPSConnectionPool(host='cdn10.tsetmc.com', port=443): Read timed out. (read timeout=8)"
     },
     {
       "url": "http://cdn10.tsetmc.com/api/Trade/GetTradeHistory/34144395039913458/20261206/false",
@@ -24,37 +24,37 @@
     },
     {
       "url": "http://cdn10.tsetmc.com/api/Trade/GetTradeHistory/34144395039913458/20261206/true",
-      "error": "503 Server Error: Service Unavailable for url: http://cdn10.tsetmc.com/api/Trade/GetTradeHistory/34144395039913458/20261206/true"
+      "error": "HTTPConnectionPool(host='158.58.187.50', port=3128): Read timed out. (read timeout=15)"
     },
     {
       "url": "https://cdn10.tsetmc.com/api/Trade/GetTradeHistory/34144395039913458/20261206/false",
-      "error": "HTTPSConnectionPool(host='cdn10.tsetmc.com', port=443): Read timed out. (read timeout=8)"
+      "error": "HTTPSConnectionPool(host='cdn10.tsetmc.com', port=443): Max retries exceeded with url: /api/Trade/GetTradeHistory/34144395039913458/20261206/false (Caused by ProxyError('Unable to "
     },
     {
       "url": "https://cdn10.tsetmc.com/api/Trade/GetTradeHistory/34144395039913458/20261206/true",
-      "error": "HTTPSConnectionPool(host='cdn10.tsetmc.com', port=443): Read timed out. (read timeout=8)"
+      "error": "HTTPSConnectionPool(host='cdn10.tsetmc.com', port=443): Max retries exceeded with url: /api/Trade/GetTradeHistory/34144395039913458/20261206/true (Caused by ProxyError('Unable to c"
     }
   ],
   "source_url": "http://cdn.tsetmc.com/api/Trade/GetTrade/34144395039913458",
-  "quote_trade_count": 60905,
-  "quote_total_volume": 54376692,
-  "quote_retrieved_at": "2026-12-06T15:19:53.831522+03:30",
+  "quote_trade_count": 68029,
+  "quote_total_volume": 59896144,
+  "quote_retrieved_at": "2026-12-06T16:09:32.534351+03:30",
   "quote_match_basis": "post_trade_download",
   "quote_pre_trade": {
-    "count": 60905,
-    "volume": 54376692,
-    "retrieved_at": "2026-12-06T15:19:50.790578+03:30",
+    "count": 68010,
+    "volume": 59884817,
+    "retrieved_at": "2026-12-06T16:09:20.977285+03:30",
     "basis": "pre_trade_download"
   },
   "quote_post_trade": {
-    "count": 60905,
-    "volume": 54376692,
-    "retrieved_at": "2026-12-06T15:19:53.831522+03:30",
+    "count": 68029,
+    "volume": 59896144,
+    "retrieved_at": "2026-12-06T16:09:32.534351+03:30",
     "basis": "post_trade_download"
   },
   "quote_age_seconds": 0.0,
-  "observed_trade_count_delta": 436,
-  "observed_volume_delta": 311576,
+  "observed_trade_count_delta": 125,
+  "observed_volume_delta": 190896,
   "count_reconciled": false,
   "volume_reconciled": false,
   "count_reconciliation_status": "mismatch",
