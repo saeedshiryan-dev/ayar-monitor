@@ -165,7 +165,7 @@
     "next_session_quote_available": false
   },
   "latest_report_search": {
-    "checked_at": "2026-12-06T15:28:02.146562+00:00",
+    "checked_at": "2026-12-06T16:16:37.244435+00:00",
     "result": "No newer Codal portfolio report was confirmed; retained the existing official workbook.",
     "fallback_not_promoted": true,
     "existing_report_period": "1405/07/30",
