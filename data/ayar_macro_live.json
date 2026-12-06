@@ -2,22 +2,22 @@
   "status": "ok",
   "source": "NerkhAra public API",
   "source_url": "https://nerkhara.com/en/api/",
-  "retrieved_at": "2026-12-06T16:38:08.506528+00:00",
+  "retrieved_at": "2026-12-06T17:24:33.836442+00:00",
   "timezone": "UTC",
   "refresh_claim_minutes": 10,
   "max_accepted_age_minutes": 20,
   "usd": {
     "symbol": "usd",
     "name": "دلار آمریکا (بازار آزاد)",
-    "buy": 295690.0,
-    "sell": 295690.0,
-    "display_price": 295690.0,
+    "buy": 295540.0,
+    "sell": 295540.0,
+    "display_price": 295540.0,
     "unit": "تومان به‌ازای هر دلار",
-    "updated_at": "2026-12-06T16:31:48+00:00",
-    "age_seconds": 380,
+    "updated_at": "2026-12-06T17:21:48+00:00",
+    "age_seconds": 165,
     "source_method": "average",
     "source_count": 2,
-    "change_pct": 0.23,
+    "change_pct": 0.22,
     "source_page": "https://nerkhara.com/dollar/"
   },
   "xau": {
@@ -27,8 +27,8 @@
     "sell": 3797.0,
     "display_price": 3797.0,
     "unit": "دلار به‌ازای هر اونس تروا",
-    "updated_at": "2026-12-06T16:31:48+00:00",
-    "age_seconds": 380,
+    "updated_at": "2026-12-06T17:21:48+00:00",
+    "age_seconds": 165,
     "source_method": "lead",
     "source_count": 1,
     "change_pct": 0.0,
@@ -37,7 +37,7 @@
   "validation": {
     "both_quotes_present": true,
     "both_timestamps_fresh": true,
-    "usd_source_timestamp": "2026-12-06T16:31:48+00:00",
-    "xau_source_timestamp": "2026-12-06T16:31:48+00:00"
+    "usd_source_timestamp": "2026-12-06T17:21:48+00:00",
+    "xau_source_timestamp": "2026-12-06T17:21:48+00:00"
   }
 }
