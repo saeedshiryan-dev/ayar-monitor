@@ -2,7 +2,7 @@
   "status": "ok",
   "source": "NerkhAra public API",
   "source_url": "https://nerkhara.com/en/api/",
-  "retrieved_at": "2026-12-07T02:34:35.901101+00:00",
+  "retrieved_at": "2026-12-07T03:38:48.005179+00:00",
   "timezone": "UTC",
   "refresh_claim_minutes": 10,
   "max_accepted_age_minutes": 20,
@@ -13,8 +13,8 @@
     "sell": 295100.0,
     "display_price": 295100.0,
     "unit": "تومان به‌ازای هر دلار",
-    "updated_at": "2026-12-07T02:31:48+00:00",
-    "age_seconds": 167,
+    "updated_at": "2026-12-07T03:31:48+00:00",
+    "age_seconds": 419,
     "source_method": "average",
     "source_count": 2,
     "change_pct": 0.14,
@@ -23,21 +23,21 @@
   "xau": {
     "symbol": "xau",
     "name": "انس طلا",
-    "buy": 3770.51,
-    "sell": 3770.51,
-    "display_price": 3770.51,
+    "buy": 3777.27,
+    "sell": 3777.27,
+    "display_price": 3777.27,
     "unit": "دلار به‌ازای هر اونس تروا",
-    "updated_at": "2026-12-07T02:31:48+00:00",
-    "age_seconds": 167,
+    "updated_at": "2026-12-07T03:31:48+00:00",
+    "age_seconds": 420,
     "source_method": "lead",
     "source_count": 1,
-    "change_pct": -0.7,
+    "change_pct": -0.52,
     "source_page": "https://nerkhara.com/ons-tala/"
   },
   "validation": {
     "both_quotes_present": true,
     "both_timestamps_fresh": true,
-    "usd_source_timestamp": "2026-12-07T02:31:48+00:00",
-    "xau_source_timestamp": "2026-12-07T02:31:48+00:00"
+    "usd_source_timestamp": "2026-12-07T03:31:48+00:00",
+    "xau_source_timestamp": "2026-12-07T03:31:48+00:00"
   }
 }
