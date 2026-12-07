@@ -3,13 +3,13 @@
   "insCode": "34144395039913458",
   "source": "TSETMC",
   "source_api": "cdn.tsetmc.com/api",
-  "retrieved_at": "2026-12-07T12:12:11.296184+03:30",
+  "retrieved_at": "2026-12-07T13:25:55.232419+03:30",
   "timezone": "Asia/Tehran",
   "market": {
     "status": "open",
     "label_fa": "ساعت معاملات پیوسته",
     "timezone": "Asia/Tehran",
-    "checked_at": "2026-12-07T12:12:11.296184+03:30",
+    "checked_at": "2026-12-07T13:25:55.232419+03:30",
     "scheduled_pre_open": "11:45",
     "scheduled_open": "12:00",
     "scheduled_close": "18:00",
@@ -17,91 +17,91 @@
   },
   "session_date": "20261207",
   "today_has_trade": true,
-  "live_price": 704656,
+  "live_price": 703557,
   "live_price_unit": "ریال",
-  "closing_price": 705410,
-  "last_trade_price": 704656,
-  "last_trade_time": "12:12:10",
+  "closing_price": 705043,
+  "last_trade_price": 703557,
+  "last_trade_time": "13:26:02",
   "last_trade_volume": null,
-  "official_daily_last_price": 704656,
+  "official_daily_last_price": 703557,
   "tsetmc_quote_date": "20261207",
-  "tsetmc_quote_trade_count": 6684,
-  "tsetmc_quote_total_volume": 9514091,
+  "tsetmc_quote_trade_count": 28067,
+  "tsetmc_quote_total_volume": 26727379,
   "trade_endpoint_rows": 0,
   "trade_endpoint_error": "دریافت ریزمعاملات به مرحله مستقل کندل‌سازی واگذار شد",
   "orderbook": {
     "status": "ok",
     "source": "TSETMC BestLimits",
-    "retrieved_at": "2026-12-07T12:12:11.296184+03:30",
+    "retrieved_at": "2026-12-07T13:25:55.232419+03:30",
     "unit": "ریال",
     "buy": [
       {
         "level": 1,
-        "price": 704656,
-        "volume": 82253,
-        "orders": 3
+        "price": 703456,
+        "volume": 5303,
+        "orders": 5
       },
       {
         "level": 2,
-        "price": 704642,
-        "volume": 1100,
-        "orders": 6
+        "price": 703450,
+        "volume": 30,
+        "orders": 1
       },
       {
         "level": 3,
-        "price": 704600,
-        "volume": 1134,
-        "orders": 8
+        "price": 703441,
+        "volume": 50,
+        "orders": 1
       },
       {
         "level": 4,
-        "price": 704586,
-        "volume": 935,
-        "orders": 6
+        "price": 703426,
+        "volume": 1000,
+        "orders": 1
       },
       {
         "level": 5,
-        "price": 704510,
-        "volume": 655,
-        "orders": 8
+        "price": 703423,
+        "volume": 2,
+        "orders": 1
       }
     ],
     "sell": [
       {
         "level": 1,
-        "price": 705110,
-        "volume": 6007,
-        "orders": 3
+        "price": 703500,
+        "volume": 37967,
+        "orders": 1
       },
       {
         "level": 2,
-        "price": 705120,
-        "volume": 14412,
+        "price": 703550,
+        "volume": 4881,
         "orders": 1
       },
       {
         "level": 3,
-        "price": 705121,
-        "volume": 6215,
-        "orders": 3
-      },
-      {
-        "level": 4,
-        "price": 705190,
-        "volume": 60,
+        "price": 703557,
+        "volume": 279,
         "orders": 2
       },
       {
+        "level": 4,
+        "price": 703600,
+        "volume": 15156,
+        "orders": 7
+      },
+      {
         "level": 5,
-        "price": 705200,
-        "volume": 21041,
-        "orders": 11
+        "price": 703609,
+        "volume": 18087,
+        "orders": 2
       }
     ],
-    "buy_total_volume": 86077,
-    "sell_total_volume": 47735,
-    "buy_total_orders": 31,
-    "sell_total_orders": 20,
+    "buy_total_volume": 6385,
+    "sell_total_volume": 76370,
+    "buy_total_orders": 9,
+    "sell_total_orders": 13,
     "note_fa": "۵ سطح برتر دفتر سفارش از TSETMC دریافت شد؛ قیمت‌ها ریال هستند.",
     "error": null
   },
@@ -109,13 +109,13 @@
     "status": "ok",
     "source": "TSETMC Fund/GetETFByInsCode",
     "unit": "ریال",
-    "redemption": 703384,
-    "subscription": 706585,
+    "redemption": 706271,
+    "subscription": 709486,
     "published_date": "20261207",
-    "published_time": "12:12:11",
-    "retrieved_at": "2026-12-07T12:12:11.296184+03:30",
+    "published_time": "13:24:01",
+    "retrieved_at": "2026-12-07T13:25:55.232419+03:30",
     "market_price_basis": "live_price",
-    "premium_discount_percent": 0.1808,
+    "premium_discount_percent": -0.3843,
     "cross_check_status": "quote_nav_unavailable",
     "error": null
   },
