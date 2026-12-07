@@ -1,15 +1,19 @@
 {
   "symbol": "عیار",
-  "source": "http://cdn.tsetmc.com/api/Trade/GetTrade/34144395039913458",
+  "source": "https://cdn.tsetmc.com/api/Trade/GetTrade/34144395039913458",
   "date": "20261207",
   "timezone": "Asia/Tehran",
-  "retrieved_at": "2026-12-07T15:20:23.243536+03:30",
+  "retrieved_at": "2026-12-07T16:16:51.134479+03:30",
   "status": "incomplete",
-  "trade_count": 48264,
+  "trade_count": 60055,
   "candles_1h": [],
   "candles_4h": [],
   "note_fa": "کندل‌های موقت از endpoint معاملات زنده TSETMC؛ آمار نهایی روز نیست.",
   "endpoint_errors": [
+    {
+      "url": "http://cdn.tsetmc.com/api/Trade/GetTrade/34144395039913458",
+      "error": "HTTPSConnectionPool(host='cdn.tsetmc.com', port=443): Max retries exceeded with url: /api/Trade/GetTrade/34144395039913458 (Caused by ProxyError('Unable to connect to proxy', OSErr"
+    },
     {
       "url": "http://cdn10.tsetmc.com/api/Trade/GetTrade/34144395039913458",
       "error": "503 Server Error: Service Unavailable for url: http://cdn10.tsetmc.com/api/Trade/GetTrade/34144395039913458"
@@ -35,26 +39,26 @@
       "error": "HTTPSConnectionPool(host='cdn10.tsetmc.com', port=443): Max retries exceeded with url: /api/Trade/GetTradeHistory/34144395039913458/20261207/true (Caused by ProxyError('Unable to c"
     }
   ],
-  "source_url": "http://cdn.tsetmc.com/api/Trade/GetTrade/34144395039913458",
-  "quote_trade_count": 48410,
-  "quote_total_volume": 38853368,
-  "quote_retrieved_at": "2026-12-07T15:20:40.791354+03:30",
+  "source_url": "https://cdn.tsetmc.com/api/Trade/GetTrade/34144395039913458",
+  "quote_trade_count": 60547,
+  "quote_total_volume": 44669288,
+  "quote_retrieved_at": "2026-12-07T16:17:19.218717+03:30",
   "quote_match_basis": "post_trade_download",
   "quote_pre_trade": {
-    "count": 48346,
-    "volume": 38800290,
-    "retrieved_at": "2026-12-07T15:20:24.328445+03:30",
+    "count": 60506,
+    "volume": 44649717,
+    "retrieved_at": "2026-12-07T16:17:00.309211+03:30",
     "basis": "pre_trade_download"
   },
   "quote_post_trade": {
-    "count": 48410,
-    "volume": 38853368,
-    "retrieved_at": "2026-12-07T15:20:40.791354+03:30",
+    "count": 60547,
+    "volume": 44669288,
+    "retrieved_at": "2026-12-07T16:17:19.218717+03:30",
     "basis": "post_trade_download"
   },
   "quote_age_seconds": 0.0,
-  "observed_trade_count_delta": 146,
-  "observed_volume_delta": 171277,
+  "observed_trade_count_delta": 492,
+  "observed_volume_delta": 317524,
   "count_reconciled": false,
   "volume_reconciled": false,
   "count_reconciliation_status": "mismatch",
