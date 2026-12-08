@@ -3,105 +3,105 @@
   "insCode": "34144395039913458",
   "source": "TSETMC",
   "source_api": "cdn.tsetmc.com/api",
-  "retrieved_at": "2026-12-08T11:27:27.181465+03:30",
+  "retrieved_at": "2026-12-08T12:21:59.664301+03:30",
   "timezone": "Asia/Tehran",
   "market": {
-    "status": "before_market",
-    "label_fa": "قبل از پیش‌گشایش",
+    "status": "open",
+    "label_fa": "ساعت معاملات پیوسته",
     "timezone": "Asia/Tehran",
-    "checked_at": "2026-12-08T11:27:27.181465+03:30",
+    "checked_at": "2026-12-08T12:21:59.664301+03:30",
     "scheduled_pre_open": "11:45",
     "scheduled_open": "12:00",
     "scheduled_close": "18:00",
     "calendar_note": "تعطیلات رسمی/استثنایی فقط در صورت ثبت تاریخ در data/market_holidays.json شناسایی می‌شوند."
   },
   "session_date": "20261208",
-  "today_has_trade": false,
-  "live_price": null,
+  "today_has_trade": true,
+  "live_price": 695700,
   "live_price_unit": "ریال",
-  "closing_price": 702889,
-  "last_trade_price": 699635,
-  "last_trade_time": null,
+  "closing_price": 697710,
+  "last_trade_price": 695700,
+  "last_trade_time": "12:22:19",
   "last_trade_volume": null,
-  "official_daily_last_price": 699635,
+  "official_daily_last_price": 695700,
   "tsetmc_quote_date": "20261208",
-  "tsetmc_quote_trade_count": 0,
-  "tsetmc_quote_total_volume": 0,
+  "tsetmc_quote_trade_count": 15197,
+  "tsetmc_quote_total_volume": 10446300,
   "trade_endpoint_rows": 0,
   "trade_endpoint_error": "دریافت ریزمعاملات به مرحله مستقل کندل‌سازی واگذار شد",
   "orderbook": {
     "status": "ok",
     "source": "TSETMC BestLimits",
-    "retrieved_at": "2026-12-08T11:27:27.181465+03:30",
+    "retrieved_at": "2026-12-08T12:21:59.664301+03:30",
     "unit": "ریال",
     "buy": [
       {
         "level": 1,
-        "price": 699500,
-        "volume": 13,
-        "orders": 2
+        "price": 695586,
+        "volume": 287,
+        "orders": 1
       },
       {
         "level": 2,
-        "price": 699453,
-        "volume": 150,
+        "price": 695585,
+        "volume": 28,
         "orders": 1
       },
       {
         "level": 3,
-        "price": 699428,
-        "volume": 3,
+        "price": 695566,
+        "volume": 5,
         "orders": 1
       },
       {
         "level": 4,
-        "price": 699412,
-        "volume": 100,
+        "price": 695563,
+        "volume": 108,
         "orders": 1
       },
       {
         "level": 5,
-        "price": 699186,
-        "volume": 3,
-        "orders": 1
+        "price": 695555,
+        "volume": 1304,
+        "orders": 7
       }
     ],
     "sell": [
       {
         "level": 1,
-        "price": 700301,
-        "volume": 2074,
+        "price": 695590,
+        "volume": 9900,
         "orders": 1
       },
       {
         "level": 2,
-        "price": 701888,
-        "volume": 500,
-        "orders": 1
+        "price": 695600,
+        "volume": 27085,
+        "orders": 2
       },
       {
         "level": 3,
-        "price": 702000,
-        "volume": 1192,
+        "price": 695601,
+        "volume": 37,
         "orders": 1
       },
       {
         "level": 4,
-        "price": 703000,
-        "volume": 10,
+        "price": 695602,
+        "volume": 144,
         "orders": 1
       },
       {
         "level": 5,
-        "price": 703016,
-        "volume": 10747,
-        "orders": 1
+        "price": 695639,
+        "volume": 7592,
+        "orders": 2
       }
     ],
-    "buy_total_volume": 269,
-    "sell_total_volume": 14523,
-    "buy_total_orders": 6,
-    "sell_total_orders": 5,
+    "buy_total_volume": 1732,
+    "sell_total_volume": 44758,
+    "buy_total_orders": 11,
+    "sell_total_orders": 7,
     "note_fa": "۵ سطح برتر دفتر سفارش از TSETMC دریافت شد؛ قیمت‌ها ریال هستند.",
     "error": null
   },
@@ -109,15 +109,15 @@
     "status": "ok",
     "source": "TSETMC Fund/GetETFByInsCode",
     "unit": "ریال",
-    "redemption": 702493,
-    "subscription": 705691,
+    "redemption": 700638,
+    "subscription": 703828,
     "published_date": "20261208",
-    "published_time": "11:26:12",
-    "retrieved_at": "2026-12-08T11:27:27.181465+03:30",
-    "market_price_basis": "last_official_price",
-    "premium_discount_percent": -0.4068,
+    "published_time": "12:22:03",
+    "retrieved_at": "2026-12-08T12:21:59.664301+03:30",
+    "market_price_basis": "live_price",
+    "premium_discount_percent": -0.7048,
     "cross_check_status": "quote_nav_unavailable",
     "error": null
   },
-  "price_note_fa": "snapshot قیمت TSETMC هنوز تاریخ امروز یا تعداد معامله مثبت ندارد؛ قیمت لحظه‌ای عمداً خالی گذاشته شده و آخرین جلسه واقعی گزارش می‌شود."
+  "price_note_fa": "قیمت لحظه‌ای از snapshot قیمت TSETMC دریافت شد."
 }
