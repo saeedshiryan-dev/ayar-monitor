@@ -2,7 +2,7 @@
   "symbol": "عیار",
   "source": "TSETMC raw trades",
   "timezone": "Asia/Tehran",
-  "calculated_at": "2026-12-08T23:54:31.984015+03:30",
+  "calculated_at": "2026-12-09T00:45:16.239079+03:30",
   "method": "EMA seeded by SMA; RSI Wilder; MACD 12-26-9; volume SMA20",
   "validation": {
     "source_mode": "full_history_validated_csv",
@@ -21,8 +21,8 @@
     "minimum_candles_for_EMA200": 200,
     "live_intraday_overlay": {
       "status": "not_available",
-      "date": "20261208",
-      "retrieved_at": "2026-12-08T23:54:31.869431+03:30",
+      "date": "20261209",
+      "retrieved_at": "2026-12-09T00:45:16.141014+03:30",
       "trade_count": 0,
       "quote_trade_count": null,
       "quote_retrieved_at": null,
