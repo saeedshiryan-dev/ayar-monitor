@@ -3,19 +3,19 @@
   "insCode": "34144395039913458",
   "source": "TSETMC",
   "source_api": "cdn.tsetmc.com/api",
-  "retrieved_at": "2026-12-09T05:46:55.192603+03:30",
+  "retrieved_at": "2026-12-09T07:04:34.227579+03:30",
   "timezone": "Asia/Tehran",
   "market": {
     "status": "before_market",
     "label_fa": "قبل از پیش‌گشایش",
     "timezone": "Asia/Tehran",
-    "checked_at": "2026-12-09T05:46:55.192603+03:30",
+    "checked_at": "2026-12-09T07:04:34.227579+03:30",
     "scheduled_pre_open": "11:45",
     "scheduled_open": "12:00",
     "scheduled_close": "18:00",
     "calendar_note": "تعطیلات رسمی/استثنایی فقط در صورت ثبت تاریخ در data/market_holidays.json شناسایی می‌شوند."
   },
-  "session_date": "20261208",
+  "session_date": "20261209",
   "today_has_trade": false,
   "live_price": null,
   "live_price_unit": "ریال",
@@ -24,84 +24,84 @@
   "last_trade_time": null,
   "last_trade_volume": null,
   "official_daily_last_price": 693277,
-  "tsetmc_quote_date": "20261208",
-  "tsetmc_quote_trade_count": 97336,
-  "tsetmc_quote_total_volume": 58948685,
+  "tsetmc_quote_date": "20261209",
+  "tsetmc_quote_trade_count": 0,
+  "tsetmc_quote_total_volume": 0,
   "trade_endpoint_rows": 0,
   "trade_endpoint_error": "دریافت ریزمعاملات به مرحله مستقل کندل‌سازی واگذار شد",
   "orderbook": {
     "status": "ok",
     "source": "TSETMC BestLimits",
-    "retrieved_at": "2026-12-09T05:46:55.192603+03:30",
+    "retrieved_at": "2026-12-09T07:04:34.227579+03:30",
     "unit": "ریال",
     "buy": [
       {
         "level": 1,
-        "price": 693277,
-        "volume": 7092,
+        "price": 690600,
+        "volume": 280,
         "orders": 1
       },
       {
         "level": 2,
-        "price": 693110,
-        "volume": 15334,
-        "orders": 2
+        "price": 690000,
+        "volume": 98,
+        "orders": 3
       },
       {
         "level": 3,
-        "price": 693100,
-        "volume": 50,
+        "price": 689911,
+        "volume": 5,
         "orders": 1
       },
       {
         "level": 4,
-        "price": 693001,
-        "volume": 670,
-        "orders": 4
+        "price": 689012,
+        "volume": 100,
+        "orders": 1
       },
       {
         "level": 5,
-        "price": 693000,
-        "volume": 11593,
-        "orders": 13
+        "price": 689000,
+        "volume": 1584,
+        "orders": 3
       }
     ],
     "sell": [
       {
         "level": 1,
-        "price": 693300,
-        "volume": 100440,
-        "orders": 4
+        "price": 693910,
+        "volume": 5,
+        "orders": 1
       },
       {
         "level": 2,
-        "price": 693301,
-        "volume": 12806,
-        "orders": 2
+        "price": 694500,
+        "volume": 8,
+        "orders": 1
       },
       {
         "level": 3,
-        "price": 693370,
-        "volume": 41,
-        "orders": 1
+        "price": 695000,
+        "volume": 2056,
+        "orders": 5
       },
       {
         "level": 4,
-        "price": 693376,
-        "volume": 10762,
-        "orders": 8
+        "price": 695280,
+        "volume": 79,
+        "orders": 1
       },
       {
         "level": 5,
-        "price": 693379,
-        "volume": 10,
+        "price": 695489,
+        "volume": 9,
         "orders": 1
       }
     ],
-    "buy_total_volume": 34739,
-    "sell_total_volume": 124059,
-    "buy_total_orders": 21,
-    "sell_total_orders": 16,
+    "buy_total_volume": 2067,
+    "sell_total_volume": 2157,
+    "buy_total_orders": 9,
+    "sell_total_orders": 9,
     "note_fa": "۵ سطح برتر دفتر سفارش از TSETMC دریافت شد؛ قیمت‌ها ریال هستند.",
     "error": null
   },
@@ -113,7 +113,7 @@
     "subscription": 696219,
     "published_date": "20261208",
     "published_time": "17:58:09",
-    "retrieved_at": "2026-12-09T05:46:55.192603+03:30",
+    "retrieved_at": "2026-12-09T07:04:34.227579+03:30",
     "market_price_basis": "last_official_price",
     "premium_discount_percent": 0.0307,
     "cross_check_status": "quote_nav_unavailable",
