@@ -1,9 +1,9 @@
 {
   "symbol": "عیار",
   "source": "TSETMC GetTrade",
-  "date": "20261211",
+  "date": "20261212",
   "timezone": "Asia/Tehran",
-  "retrieved_at": "2026-12-11T22:49:23.673994+03:30",
+  "retrieved_at": "2026-12-12T00:10:42.892805+03:30",
   "status": "not_available",
   "trade_count": 0,
   "candles_1h": [],
