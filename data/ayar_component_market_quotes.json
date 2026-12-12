@@ -1,7 +1,7 @@
 {
   "status": "quotes_not_synchronized_or_not_current",
-  "retrieved_at": "2026-12-09T19:49:54.227259+03:30",
-  "expected_session_date_gregorian": "2026-12-09",
+  "retrieved_at": "2026-12-12T19:11:52.343035+03:30",
+  "expected_session_date_gregorian": "2026-12-12",
   "calendar_rule": "Iran commodity-certificate sessions scheduled Saturday-Wednesday; Thursday/Friday resolve to the preceding Wednesday unless a holiday intervenes.",
   "common_quote_date_gregorian": null,
   "common_quote_date_jalali": null,
@@ -14,7 +14,7 @@
     "coin_certificate": "ValueError: date_or_price_not_found:coin_certificate",
     "gold_bar_certificate": "ValueError: date_or_price_not_found:gold_bar_certificate",
     "silver": "ValueError: date_or_price_not_found:silver",
-    "coin_forward": "RuntimeError: public_sources_failed:IME=IME history 1405/06/21 to 1405/09/18, offset 0: HTTPSConnectionPool(host='www.ime.co.ir', port=443): Max retries exceeded with url: /subsystems/ime/bazaremali/b;TSETMC=ConnectTimeout:HTTPSConnec"
+    "coin_forward": "RuntimeError: public_sources_failed:IME=IME history 1405/06/21 to 1405/09/21, offset 0: HTTPSConnectionPool(host='www.ime.co.ir', port=443): Max retries exceeded with url: /subsystems/ime/bazaremali/b;TSETMC=ReadTimeout:HTTPSConnectio"
   },
   "rules": [
     "Only explicitly dated last-trade/daily-close quotes are accepted.",
