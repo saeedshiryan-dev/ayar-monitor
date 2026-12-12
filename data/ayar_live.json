@@ -3,19 +3,19 @@
   "insCode": "34144395039913458",
   "source": "TSETMC",
   "source_api": "cdn.tsetmc.com/api",
-  "retrieved_at": "2026-12-12T05:52:12.558494+03:30",
+  "retrieved_at": "2026-12-12T07:21:43.647081+03:30",
   "timezone": "Asia/Tehran",
   "market": {
     "status": "before_market",
     "label_fa": "قبل از پیش‌گشایش",
     "timezone": "Asia/Tehran",
-    "checked_at": "2026-12-12T05:52:12.558494+03:30",
+    "checked_at": "2026-12-12T07:21:43.647081+03:30",
     "scheduled_pre_open": "11:45",
     "scheduled_open": "12:00",
     "scheduled_close": "18:00",
     "calendar_note": "تعطیلات رسمی/استثنایی فقط در صورت ثبت تاریخ در data/market_holidays.json شناسایی می‌شوند."
   },
-  "session_date": "20261209",
+  "session_date": "20261212",
   "today_has_trade": false,
   "live_price": null,
   "live_price_unit": "ریال",
@@ -24,84 +24,84 @@
   "last_trade_time": null,
   "last_trade_volume": null,
   "official_daily_last_price": 700186,
-  "tsetmc_quote_date": "20261209",
-  "tsetmc_quote_trade_count": 61216,
-  "tsetmc_quote_total_volume": 49750436,
+  "tsetmc_quote_date": "20261212",
+  "tsetmc_quote_trade_count": 0,
+  "tsetmc_quote_total_volume": 0,
   "trade_endpoint_rows": 0,
   "trade_endpoint_error": "دریافت ریزمعاملات به مرحله مستقل کندل‌سازی واگذار شد",
   "orderbook": {
     "status": "ok",
     "source": "TSETMC BestLimits",
-    "retrieved_at": "2026-12-12T05:52:12.558494+03:30",
+    "retrieved_at": "2026-12-12T07:21:43.647081+03:30",
     "unit": "ریال",
     "buy": [
       {
         "level": 1,
-        "price": 700190,
-        "volume": 500,
-        "orders": 1
-      },
-      {
-        "level": 2,
-        "price": 700186,
-        "volume": 6208,
-        "orders": 3
-      },
-      {
-        "level": 3,
-        "price": 700185,
+        "price": 698432,
         "volume": 2,
         "orders": 1
       },
       {
+        "level": 2,
+        "price": 698032,
+        "volume": 3,
+        "orders": 1
+      },
+      {
+        "level": 3,
+        "price": 698000,
+        "volume": 32,
+        "orders": 3
+      },
+      {
         "level": 4,
-        "price": 700180,
-        "volume": 612,
-        "orders": 4
+        "price": 697699,
+        "volume": 21,
+        "orders": 2
       },
       {
         "level": 5,
-        "price": 700159,
-        "volume": 188,
-        "orders": 3
+        "price": 697398,
+        "volume": 3,
+        "orders": 1
       }
     ],
     "sell": [
       {
         "level": 1,
-        "price": 700200,
-        "volume": 63986,
-        "orders": 18
+        "price": 701133,
+        "volume": 1740,
+        "orders": 1
       },
       {
         "level": 2,
-        "price": 700201,
-        "volume": 13317,
-        "orders": 11
+        "price": 701199,
+        "volume": 100,
+        "orders": 1
       },
       {
         "level": 3,
-        "price": 700203,
-        "volume": 1325,
-        "orders": 3
+        "price": 701703,
+        "volume": 9,
+        "orders": 1
       },
       {
         "level": 4,
-        "price": 700209,
-        "volume": 1587,
-        "orders": 5
+        "price": 702000,
+        "volume": 1952,
+        "orders": 8
       },
       {
         "level": 5,
-        "price": 700210,
-        "volume": 619,
-        "orders": 4
+        "price": 702110,
+        "volume": 10000,
+        "orders": 1
       }
     ],
-    "buy_total_volume": 7510,
-    "sell_total_volume": 80834,
-    "buy_total_orders": 12,
-    "sell_total_orders": 41,
+    "buy_total_volume": 61,
+    "sell_total_volume": 13801,
+    "buy_total_orders": 8,
+    "sell_total_orders": 12,
     "note_fa": "۵ سطح برتر دفتر سفارش از TSETMC دریافت شد؛ قیمت‌ها ریال هستند.",
     "error": null
   },
@@ -113,7 +113,7 @@
     "subscription": 706176,
     "published_date": "20261209",
     "published_time": "17:58:10",
-    "retrieved_at": "2026-12-12T05:52:12.558494+03:30",
+    "retrieved_at": "2026-12-12T07:21:43.647081+03:30",
     "market_price_basis": "last_official_price",
     "premium_discount_percent": -0.3966,
     "cross_check_status": "quote_nav_unavailable",
