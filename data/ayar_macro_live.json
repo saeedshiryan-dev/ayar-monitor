@@ -2,7 +2,7 @@
   "status": "ok",
   "source": "NerkhAra public API",
   "source_url": "https://nerkhara.com/en/api/",
-  "retrieved_at": "2026-12-12T02:20:16.469356+00:00",
+  "retrieved_at": "2026-12-12T03:54:09.420648+00:00",
   "timezone": "UTC",
   "refresh_claim_minutes": 10,
   "max_accepted_age_minutes": 20,
@@ -13,10 +13,10 @@
     "sell": 291000.0,
     "display_price": 291000.0,
     "unit": "تومان به‌ازای هر دلار",
-    "updated_at": "2026-12-12T02:11:48+00:00",
-    "age_seconds": 507,
+    "updated_at": "2026-12-12T03:51:48+00:00",
+    "age_seconds": 141,
     "source_method": "average",
-    "source_count": 2,
+    "source_count": 1,
     "change_pct": -0.38,
     "source_page": "https://nerkhara.com/dollar/"
   },
@@ -27,17 +27,17 @@
     "sell": 3725.94,
     "display_price": 3725.94,
     "unit": "دلار به‌ازای هر اونس تروا",
-    "updated_at": "2026-12-12T02:11:48+00:00",
-    "age_seconds": 508,
+    "updated_at": "2026-12-12T03:51:48+00:00",
+    "age_seconds": 141,
     "source_method": "lead",
     "source_count": 1,
-    "change_pct": 2.07,
+    "change_pct": 2.16,
     "source_page": "https://nerkhara.com/ons-tala/"
   },
   "validation": {
     "both_quotes_present": true,
     "both_timestamps_fresh": true,
-    "usd_source_timestamp": "2026-12-12T02:11:48+00:00",
-    "xau_source_timestamp": "2026-12-12T02:11:48+00:00"
+    "usd_source_timestamp": "2026-12-12T03:51:48+00:00",
+    "xau_source_timestamp": "2026-12-12T03:51:48+00:00"
   }
 }
