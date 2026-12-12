@@ -1,13 +1,59 @@
 {
   "symbol": "عیار",
-  "source": "TSETMC GetTrade",
+  "source": "http://cdn.tsetmc.com/api/Trade/GetTrade/34144395039913458",
   "date": "20261212",
   "timezone": "Asia/Tehran",
-  "retrieved_at": "2026-12-12T11:42:52.043644+03:30",
-  "status": "not_available",
-  "trade_count": 0,
+  "retrieved_at": "2026-12-12T13:03:21.336228+03:30",
+  "status": "incomplete",
+  "trade_count": 48781,
   "candles_1h": [],
   "candles_4h": [],
   "note_fa": "کندل‌های موقت از endpoint معاملات زنده TSETMC؛ آمار نهایی روز نیست.",
-  "reason": "بازار در وضعیت معاملات پیوسته نیست"
+  "endpoint_errors": [
+    {
+      "url": "http://cdn10.tsetmc.com/api/Trade/GetTrade/34144395039913458",
+      "error": "HTTPConnectionPool(host='cdn10.tsetmc.com', port=80): Max retries exceeded with url: /api/Trade/GetTrade/34144395039913458 (Caused by NameResolutionError(\"HTTPConnection(host='cdn1"
+    },
+    {
+      "url": "https://cdn10.tsetmc.com/api/Trade/GetTrade/34144395039913458",
+      "error": "HTTPSConnectionPool(host='cdn10.tsetmc.com', port=443): Max retries exceeded with url: /api/Trade/GetTrade/34144395039913458 (Caused by NameResolutionError(\"HTTPSConnection(host='c"
+    },
+    {
+      "url": "http://cdn10.tsetmc.com/api/Trade/GetTradeHistory/34144395039913458/20261212/false",
+      "error": "HTTPConnectionPool(host='cdn10.tsetmc.com', port=80): Max retries exceeded with url: /api/Trade/GetTradeHistory/34144395039913458/20261212/false (Caused by NameResolutionError(\"HTT"
+    },
+    {
+      "url": "http://cdn10.tsetmc.com/api/Trade/GetTradeHistory/34144395039913458/20261212/true",
+      "error": "HTTPConnectionPool(host='cdn10.tsetmc.com', port=80): Max retries exceeded with url: /api/Trade/GetTradeHistory/34144395039913458/20261212/true (Caused by NameResolutionError(\"HTTP"
+    },
+    {
+      "url": "https://cdn10.tsetmc.com/api/Trade/GetTradeHistory/34144395039913458/20261212/false",
+      "error": "HTTPSConnectionPool(host='cdn10.tsetmc.com', port=443): Max retries exceeded with url: /api/Trade/GetTradeHistory/34144395039913458/20261212/false (Caused by NameResolutionError(\"H"
+    },
+    {
+      "url": "https://cdn10.tsetmc.com/api/Trade/GetTradeHistory/34144395039913458/20261212/true",
+      "error": "HTTPSConnectionPool(host='cdn10.tsetmc.com', port=443): Max retries exceeded with url: /api/Trade/GetTradeHistory/34144395039913458/20261212/true (Caused by NameResolutionError(\"HT"
+    }
+  ],
+  "source_url": "http://cdn.tsetmc.com/api/Trade/GetTrade/34144395039913458",
+  "quote_trade_count": 49004,
+  "quote_total_volume": 37074998,
+  "quote_retrieved_at": "2026-12-12T13:04:24.113083+03:30",
+  "quote_match_basis": "post_trade_download",
+  "quote_pre_trade": null,
+  "quote_post_trade": {
+    "count": 49004,
+    "volume": 37074998,
+    "retrieved_at": "2026-12-12T13:04:24.113083+03:30",
+    "basis": "post_trade_download"
+  },
+  "quote_age_seconds": 0.0,
+  "observed_trade_count_delta": 223,
+  "observed_volume_delta": 278766,
+  "count_reconciled": false,
+  "volume_reconciled": false,
+  "count_reconciliation_status": "mismatch",
+  "volume_reconciliation_status": "mismatch",
+  "quality_note_fa": "فهرست معاملات با snapshot رسمی تابلو تطبیق کامل ندارد؛ کندل معتبر منتشر نمی‌شود.",
+  "reason": "تعداد یا حجم معاملات با snapshot رسمی تابلو تطبیق کامل ندارد؛ کندل معتبر منتشر نشد."
 }
