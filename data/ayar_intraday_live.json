@@ -3,9 +3,9 @@
   "source": "http://cdn.tsetmc.com/api/Trade/GetTrade/34144395039913458",
   "date": "20261213",
   "timezone": "Asia/Tehran",
-  "retrieved_at": "2026-12-13T13:07:38.129281+03:30",
+  "retrieved_at": "2026-12-13T14:28:06.993465+03:30",
   "status": "incomplete",
-  "trade_count": 27902,
+  "trade_count": 38616,
   "candles_1h": [],
   "candles_4h": [],
   "note_fa": "کندل‌های موقت از endpoint معاملات زنده TSETMC؛ آمار نهایی روز نیست.",
@@ -17,6 +17,10 @@
     {
       "url": "https://cdn10.tsetmc.com/api/Trade/GetTrade/34144395039913458",
       "error": "HTTPSConnectionPool(host='cdn10.tsetmc.com', port=443): Max retries exceeded with url: /api/Trade/GetTrade/34144395039913458 (Caused by NameResolutionError(\"HTTPSConnection(host='c"
+    },
+    {
+      "url": "http://cdn.tsetmc.com/api/Trade/GetTradeHistory/34144395039913458/20261213/false",
+      "error": "HTTPSConnectionPool(host='cdn.tsetmc.com', port=443): Read timed out. (read timeout=15)"
     },
     {
       "url": "http://cdn10.tsetmc.com/api/Trade/GetTradeHistory/34144395039913458/20261213/false",
@@ -36,25 +40,25 @@
     }
   ],
   "source_url": "http://cdn.tsetmc.com/api/Trade/GetTrade/34144395039913458",
-  "quote_trade_count": 27997,
-  "quote_total_volume": 27462017,
-  "quote_retrieved_at": "2026-12-13T13:08:07.201985+03:30",
+  "quote_trade_count": 39210,
+  "quote_total_volume": 35567928,
+  "quote_retrieved_at": "2026-12-13T14:28:45.133188+03:30",
   "quote_match_basis": "post_trade_download",
   "quote_pre_trade": {
-    "count": 27975,
-    "volume": 27430196,
-    "retrieved_at": "2026-12-13T13:07:47.021423+03:30",
+    "count": 39117,
+    "volume": 35523114,
+    "retrieved_at": "2026-12-13T14:28:15.934448+03:30",
     "basis": "pre_trade_download"
   },
   "quote_post_trade": {
-    "count": 27997,
-    "volume": 27462017,
-    "retrieved_at": "2026-12-13T13:08:07.201985+03:30",
+    "count": 39210,
+    "volume": 35567928,
+    "retrieved_at": "2026-12-13T14:28:45.133188+03:30",
     "basis": "post_trade_download"
   },
   "quote_age_seconds": 0.0,
-  "observed_trade_count_delta": 95,
-  "observed_volume_delta": 107850,
+  "observed_trade_count_delta": 594,
+  "observed_volume_delta": 342768,
   "count_reconciled": false,
   "volume_reconciled": false,
   "count_reconciliation_status": "mismatch",
