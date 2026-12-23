@@ -1,6 +1,6 @@
 {
   "status": "quotes_not_synchronized_or_not_current",
-  "retrieved_at": "2026-12-23T00:03:41.842631+03:30",
+  "retrieved_at": "2026-12-23T23:42:48.251135+03:30",
   "expected_session_date_gregorian": "2026-12-23",
   "calendar_rule": "Iran commodity-certificate sessions scheduled Saturday-Wednesday; Thursday/Friday resolve to the preceding Wednesday unless a holiday intervenes.",
   "common_quote_date_gregorian": null,
@@ -11,9 +11,9 @@
   "promoted_to_valuation_model": false,
   "quotes": {},
   "errors": {
-    "coin_certificate": "ConnectionError: HTTPSConnectionPool(host='bourseeye.com', port=443): Read timed out.",
-    "gold_bar_certificate": "ReadTimeout: HTTPSConnectionPool(host='bourseeye.com', port=443): Read timed out. (read timeout=35)",
-    "silver": "ReadTimeout: HTTPSConnectionPool(host='bourseeye.com', port=443): Read timed out. (read timeout=35)",
+    "coin_certificate": "ValueError: date_or_price_not_found:coin_certificate",
+    "gold_bar_certificate": "ValueError: date_or_price_not_found:gold_bar_certificate",
+    "silver": "ValueError: date_or_price_not_found:silver",
     "coin_forward": "RuntimeError: public_sources_failed:IME=IME history 1405/06/21 to 1405/09/30, offset 0: HTTPSConnectionPool(host='www.ime.co.ir', port=443): Max retries exceeded with url: /subsystems/ime/bazaremali/b;TSETMC=ConnectTimeout:HTTPSConnec"
   },
   "rules": [
