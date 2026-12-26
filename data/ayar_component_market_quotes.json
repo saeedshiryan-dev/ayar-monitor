@@ -1,7 +1,7 @@
 {
   "status": "quotes_not_synchronized_or_not_current",
-  "retrieved_at": "2026-12-23T23:42:48.251135+03:30",
-  "expected_session_date_gregorian": "2026-12-23",
+  "retrieved_at": "2026-12-26T22:36:44.811820+03:30",
+  "expected_session_date_gregorian": "2026-12-26",
   "calendar_rule": "Iran commodity-certificate sessions scheduled Saturday-Wednesday; Thursday/Friday resolve to the preceding Wednesday unless a holiday intervenes.",
   "common_quote_date_gregorian": null,
   "common_quote_date_jalali": null,
